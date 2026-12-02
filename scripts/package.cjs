@@ -32,7 +32,7 @@ async function packagePortable({skipBuild=false}={}){
  const staging=await fs.mkdtemp(path.join(root,'work/package-'));
  const bundle=path.join(staging,name),runtime=path.join(bundle,'runtime');await fs.mkdir(runtime,{recursive:true});
  const copy=async(source,dest)=>{await fs.mkdir(path.dirname(dest),{recursive:true});await fs.cp(source,dest,{recursive:true,errorOnExist:true,force:false});};
- await copy(path.join(root,'src-tauri/target/release/antigravity-custom-launcher.exe'),path.join(bundle,'Antigravity Custom.exe'));
+ await copy(path.resolve(root,process.env.CARGO_TARGET_DIR||'src-tauri/target','release','antigravity-custom-launcher.exe'),path.join(bundle,'Antigravity Custom.exe'));
  for(const directory of ['native','core','renderer'])await copy(path.join(root,'src',directory),path.join(runtime,'src',directory));
  await copy(path.join(root,'src/integration/runtime.js'),path.join(runtime,'src/integration/runtime.js'));
  await copy(path.join(root,'scripts/native-install.cjs'),path.join(runtime,'scripts/native-install.cjs'));
@@ -60,9 +60,18 @@ async function packagePortable({skipBuild=false}={}){
  run('powershell.exe',['-NoProfile','-NonInteractive','-Command','Compress-Archive -LiteralPath $env:AGC_BUNDLE_SOURCE -DestinationPath $env:AGC_BUNDLE_ZIP -CompressionLevel Optimal'],{env:{...process.env,AGC_BUNDLE_SOURCE:bundle,AGC_BUNDLE_ZIP:tempZip}});
  await fs.copyFile(tempZip,zip);
  await fs.writeFile(`${zip}.sha256`,`${hash(await fs.readFile(zip))}  ${path.basename(zip)}\n`);
- await fs.copyFile(path.join(bundle,'Antigravity Custom.exe'),path.join(release,'Antigravity Custom.exe'));
- await fs.cp(runtime,path.join(release,'runtime'),{recursive:true,force:true});
- const result={zip:path.relative(root,zip),sha256:hash(await fs.readFile(zip)),bytes:(await fs.stat(zip)).size,files:entries.length+1,staging:path.relative(root,bundle),node:NODE_VERSION};
+ const versioned=path.join(release,name);
+ await fs.cp(bundle,versioned,{recursive:true,force:true});
+ let aliasCopied=false;
+ try{
+  await fs.copyFile(path.join(bundle,'Antigravity Custom.exe'),path.join(release,'Antigravity Custom.exe'));
+  aliasCopied=true;
+ }catch(error){
+  if(error.code!=='EBUSY')throw error;
+  console.warn('Launcher cũ đang chạy. Dùng Antigravity Custom.exe trong '+name+'.');
+ }
+ if(aliasCopied)await fs.cp(runtime,path.join(release,'runtime'),{recursive:true,force:true});
+ const result={launcher:path.relative(root,path.join(versioned,'Antigravity Custom.exe')),zip:path.relative(root,zip),sha256:hash(await fs.readFile(zip)),bytes:(await fs.stat(zip)).size,files:entries.length+1,staging:path.relative(root,bundle),node:NODE_VERSION};
  await fs.writeFile(path.join(root,'work/portable-package.json'),JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));return result;
 }

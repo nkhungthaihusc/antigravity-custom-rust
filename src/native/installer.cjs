@@ -9,6 +9,7 @@ const {promisify}=require('node:util');
 const {validateExecutable}=require('../core/discovery.cjs');
 const run=promisify(execFile);
 const SUPPORTED_VERSIONS=[
+ {version:'2.36.0',asarHash:'d2bc25eab00f2ff6f14395e45f13347eef605af5a63f28db7edbfd2ab42a7571',overlayHash:'a4b2cc2ae9e73c81fcec511dee72d60f0d8cb1ba1f02a6170896bb595267bb1f'},
  {version:'2.35.1',asarHash:'9f0aad7274795d7fbde04931d96b348dcfc5f3d81d7373e6b70aeb09307442df',overlayHash:'a4b2cc2ae9e73c81fcec511dee72d60f0d8cb1ba1f02a6170896bb595267bb1f'},
  {version:'2.34.0',asarHash:'8934adef0622c9271c92eea950a71848764a66f7b10023ccbd82e54b959adb0e',overlayHash:'a4b2cc2ae9e73c81fcec511dee72d60f0d8cb1ba1f02a6170896bb595267bb1f'}
 ];
@@ -61,7 +62,7 @@ async function install(executable,{dataDirectory,sourceRoot=path.resolve(__dirna
   }
   return inspect(executable);
  }
- if(!info.supported)throw new Error('Chỉ hỗ trợ các bản Antigravity App (2.34.0 / 2.35.1) đã được kiểm chứng.');
+ if(!info.supported)throw new Error('Chỉ hỗ trợ Antigravity App có checksum đã kiểm chứng ('+SUPPORTED_VERSIONS.map(spec=>spec.version).join(' / ')+').');
  if(!allowTestCopy&&await running())throw new Error('Hãy đóng Antigravity App hoàn toàn trước khi cài tích hợp.');
  if(allowTestCopy){const project=path.resolve(__dirname,'../..');inside(path.join(project,'work'),info.executable);}
  const executableBytes=await fs.readFile(info.executable),sentinel=executableBytes.indexOf('dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX');

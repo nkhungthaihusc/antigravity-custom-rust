@@ -51,17 +51,22 @@ function rgStatus(text,error=false){const el=$('#rg-auth-status');if(el)el.textC
 function status(text){$('#system-status').textContent=text;}
 let welcomeShown=false;
 function updateQuotaTelemetry(){
- const q = state.quota || state.config?.quota || { gemini5h: 99, geminiWeek: 100, codex5h: 100, codexWeek: 100 };
- const setBar = (valId, barId, val) => {
-  const num = typeof val === 'number' ? Math.max(0, Math.min(100, Math.round(val))) : 100;
-  const vEl = $(valId), bEl = $(barId);
-  if (vEl) vEl.textContent = `${num}%`;
-  if (bEl) { bEl.style.width = `${num}%`; bEl.classList.toggle('low', num <= 20); }
- };
- setBar('#splash-q-gemini-5h', '#splash-q-gemini-5h-bar', q.gemini5h);
- setBar('#splash-q-gemini-week', '#splash-q-gemini-week-bar', q.geminiWeek);
- setBar('#splash-q-codex-5h', '#splash-q-codex-5h-bar', q.codex5h);
- setBar('#splash-q-codex-week', '#splash-q-codex-week-bar', q.codexWeek);
+ const sources = state.quota?.sources || [];
+ for (const [model, source] of [['gemini', 'antigravity'], ['codex', 'codex']]) {
+  const sample = sources.find(item => item.source === source);
+  const group = sample?.groups.find(item => item.name.toLowerCase().includes(model));
+  for (const [window, label] of [['5h', '5h'], ['weekly', 'week']]) {
+   const bucket = group?.buckets.find(item => item.window === window);
+   const value = bucket?.remainingPercent;
+   const element = $(`#splash-q-${model}-${label}`);
+   const bar = $(`#splash-q-${model}-${label}-bar`);
+   if (element) {
+    element.textContent = value == null ? '—' : value + '%' + (bucket.stale ? ' · cũ' : '');
+    element.title = sample ? new Date(sample.observedAt).toLocaleString('vi-VN') : 'Chưa có dữ liệu';
+   }
+   if (bar) { bar.style.width = (value ?? 0) + '%'; bar.classList.toggle('low', value != null && value <= 20); }
+  }
+ }
 }
 function showWelcome(){
  if((!ready&&!readinessExpired)||!animationFinished||welcomeShown)return;
@@ -71,6 +76,7 @@ function showWelcome(){
  status(ready?'Giao diện Antigravity đã sẵn sàng':'App chưa báo sẵn sàng. Bạn có thể mở giao diện App hoặc kiểm tra lại.');rgStatus(ready?'SYSTEM ONLINE':'WAITING FOR APP');
  if(!ready)flow('waiting','ĐÃ XÁC THỰC · CHỜ GIAO DIỆN APP');
  $('#retry-ready').hidden=ready;
+ $('#open-custom-settings').hidden=state.preview||state.closing;
  updateQuotaTelemetry();
  const enter=$('#enter-system');
  enter.firstChild.textContent=ready?'Bắt đầu ':'Vào giao diện App ';
@@ -91,31 +97,36 @@ function fadeAudioDown(durationMs){
  requestAnimationFrame(step);
  return targets.map((el,i)=>({el,vol:initial[i]}));
 }
-async function enterSystem(){
+async function enterSystem(openSettings=false){
  if(!welcomeShown||finishing)return;
  finishing=true;
- const button=$('#enter-system');if(button)button.disabled=true;flow('entering','ĐANG VÀO ANTIGRAVITY');
- status('Đang khởi chạy giao diện Antigravity…');
+ const button=$('#enter-system'),settingsButton=$('#open-custom-settings');
+ button.disabled=true;settingsButton.disabled=true;
+ flow('entering',openSettings?'ĐANG MỞ CÀI ĐẶT CUSTOM':'ĐANG VÀO ANTIGRAVITY');
+ status(openSettings?'Đang mở Cài đặt Custom…':'Đang khởi chạy giao diện Antigravity…');
  const overlay=$('#transition-overlay');if(overlay)overlay.hidden=false;
  document.body.classList.add('is-entering');
  const gundamEntry=['gundam','focus'].includes(document.body.dataset.themeFamily)&&!!state.cueAudioUrls?.enter;
- if(gundamEntry&&audio)audio.volume=state.config.splash.volume/100;
  const entryCue=(cueMode||gundamEntry)?playCue('enter'):Promise.resolve('missing');
  const reduced=document.body.classList.contains('reduced-motion')||state.config.accessibility.reducedMotion;
  const transitionDuration=reduced?300:1200;
- const savedVolumes=gundamEntry?[]:fadeAudioDown(transitionDuration);
+ const savedVolumes=fadeAudioDown(reduced?300:850);
  if(!reduced){
   setTimeout(()=>{
    const statusEl=$('#transition-status');
    if(statusEl)statusEl.textContent='WORKSPACE SYNCHRONIZED · LAUNCHING';
   },600);
  }
- await Promise.all([new Promise(r=>setTimeout(r,transitionDuration)),gundamEntry?entryCue:Promise.resolve()]);
+ const visualTransition=new Promise(resolve=>setTimeout(()=>{
+  savedVolumes.forEach(({el})=>{el.volume=0;});
+  resolve();
+ },transitionDuration));
+ await Promise.all([visualTransition,gundamEntry?entryCue:Promise.resolve()]);
  try{
-  if((await api.finish({allowPending:!ready&&readinessExpired})).finished){stopReadinessWait();audio?.pause();cuePlayer?.stop();stopCinematic();return;}
+  if((await api.finish({allowPending:!ready&&readinessExpired,openSettings})).finished){stopReadinessWait();audio?.pause();cuePlayer?.stop();stopCinematic();return;}
   status('Đang chờ giao diện App…');
  }catch(e){status(e.message);}
- finishing=false;if(button){button.disabled=false;button.hidden=false;}
+ finishing=false;button.disabled=false;settingsButton.disabled=false;
  savedVolumes.forEach(({el,vol})=>{try{el.volume=vol;}catch{}});
  document.body.classList.remove('is-entering');if(overlay)overlay.hidden=true;
  flow(ready?'ready':'waiting',ready?'HỆ THỐNG SẴN SÀNG':'ĐÃ XÁC THỰC · CHỜ GIAO DIỆN APP');
@@ -125,7 +136,12 @@ function startSplashMusic({soundEnabled,volume}){
  if(!soundEnabled||!state.audioUrl||state.closing)return;
  audio=$('#startup-music');
  audio.src=state.audioUrl;audio.volume=volume/100;
- void audio.play().catch(()=>status('Không phát được nhạc nền đã chọn.'));
+ void audio.play().catch(()=>{
+  status('Không phát được nhạc nền đã chọn.');
+  const resume=()=>{if(audio&&!muted&&!finishing&&!state.closing)void audio.play().catch(()=>{});};
+  document.addEventListener('pointerdown',resume,{once:true});
+  document.addEventListener('keydown',resume,{once:true});
+ });
 }
 function startBoot(){
  if(bootStarted)return;bootStarted=true;announcer?.stop();stage('boot',3,'System initialization');const currentPreset=state.config.presets.find(p=>p.id===state.config.selectedPreset)||state.config.presets[0];$('#boot-title').textContent=(currentPreset&&names[currentPreset.family])||'Link Start';rgStatus('ACCESS GRANTED');flow('success','XÁC THỰC THÀNH CÔNG');clearTimeout(flowTimer);flowTimer=setTimeout(()=>{if(!welcomeShown)flow('welcome','CHÀO MỪNG TỚI ANTIGRAVITY');},state.config.accessibility.reducedMotion?0:700);
@@ -181,7 +197,7 @@ try{
  cueMode=sao||(hasEventSources&&(rg.audioMode==='events'||rg.audioMode==='parallel'));
  trackMode=!sao&&(rg.audioMode==='track'||rg.audioMode==='parallel'||(!hasEventSources&&!!state.startupAudioUrl));
  if(cueMode||state?.cueAudioUrls?.begin||state?.cueAudioUrls?.enter)cuePlayer=createCuePlayer({element:$('#cue-audio'),sources:state?.cueAudioUrls||{},volume:state.config.splash.volume/100,muted,
-  onActivity:active=>{const parallelEntry=finishing&&['gundam','focus'].includes(preset.family);if(audio&&!parallelEntry)audio.volume=state.config.splash.volume/100*(active ? 0.28 : 1);void api.voiceActivity(parallelEntry?false:active).catch(()=>{});},
+  onActivity:active=>{const parallelEntry=finishing&&['gundam','focus'].includes(preset.family);if(audio&&!finishing)audio.volume=state.config.splash.volume/100*(active ? 0.28 : 1);void api.voiceActivity(parallelEntry?false:active).catch(()=>{});},
   onStatus:(event,result)=>{const labels={begin:'Bắt đầu',verifying:'Chờ xác minh',authenticated:'Xác thực thành công',welcome:'Chào mừng',enter:'Vào Antigravity',shutdown:'Kết thúc phiên'};audioStatus(result==='playing'?`Đang phát: ${labels[event]}`:result==='error'||result==='timeout'?`Không phát được cue: ${labels[event]}`:result==='interrupted'||result==='muted'||result==='disposed'?`Đã dừng: ${labels[event]}`:`Đã phát: ${labels[event]}`);}});
 document.body.classList.toggle('rg-system',false);document.body.dataset.phase='consent';
  const reduced=state.config.accessibility.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches||(sao&&!preset.motion);
@@ -212,6 +228,7 @@ document.body.classList.toggle('rg-system',false);document.body.dataset.phase='c
   try{
    rgStatus('VERIFYING');flow('verifying','ĐANG XÁC NHẬN DANH TÍNH');$('#authenticate').textContent='Đang xác nhận…';if(cueMode)void playCue('verifying');
    const result=await api.authenticate({password:$('#password').value,confirmation:$('#confirmation').value});
+   state.quota=result.quota;
    $('#password').value='';$('#confirmation').value='';state.configured=true;state.authenticated=true;ready=result.ready;startBoot();
   }catch(e){
    cuePlayer?.stop();$('#auth-error').textContent=e.message;rgStatus('ACCESS DENIED',true);flow('identity',state.configured?'MẬT KHẨU CHƯA ĐÚNG':'KHỞI TẠO MẬT KHẨU');
@@ -220,14 +237,15 @@ document.body.classList.toggle('rg-system',false);document.body.dataset.phase='c
   }
  };
  $('#skip').onclick=()=>{cueGeneration++;cuePlayer?.stop();cinematicFinished=true;stopCinematic();audioStatus('Đã bỏ qua âm khởi động');clearTimeout(skipTimer);animationFinished=true;$('#skip').hidden=true;showWelcome();};
- $('#enter-system').onclick=enterSystem;
+ $('#enter-system').onclick=()=>enterSystem();
+ $('#open-custom-settings').onclick=()=>enterSystem(true);
  $('#retry-ready').onclick=async()=>{const button=$('#retry-ready');button.disabled=true;try{await refreshReadiness();if(!ready)status('Chưa nhận được tín hiệu sẵn sàng. Bạn vẫn có thể mở giao diện App.');}finally{button.disabled=false;}};
  if(state.preview)document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();void api.dismissPreview().catch(error=>status(error.message));}
  });
  api.onReady(acceptReady);
  document.addEventListener('keydown',event=>{
-  if(event.key==='Enter'){
+  if(event.key==='Enter'&&!event.target.closest?.('button')){
    if(!$('#consent').hidden){event.preventDefault();$('#begin').click();}
    else if(!$('#welcome').hidden&&!finishing){event.preventDefault();enterSystem();}
   }

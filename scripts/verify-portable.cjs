@@ -23,27 +23,37 @@ async function verify(){
  const liveResources=path.join(path.dirname(liveExe),'resources'),liveAsar=path.join(liveResources,'app.asar');
  const liveExeHash=hash(await fs.readFile(liveExe)),liveAsarHash=hash(await fs.readFile(liveAsar));
  let original=liveAsar;
- try{const manifest=JSON.parse(await fs.readFile(path.join(liveResources,'agc-custom/install.json')));original=manifest.backup;}catch(e){if(e.code!=='ENOENT')throw e;}
+ try{const manifest=JSON.parse(await fs.readFile(path.join(liveResources,'agc-custom/install.json')));if(manifest.patchedHash===liveAsarHash)original=manifest.backup;}catch(e){if(e.code!=='ENOENT')throw e;}
  const originalBytes=await fs.readFile(original);await fs.writeFile(path.join(resources,'app.asar'),originalBytes);await fs.copyFile(liveExe,copiedExe);
  const env={...process.env,PATH:path.join(process.env.SystemRoot,'System32'),APPDATA:roaming,LOCALAPPDATA:local,NODE_OPTIONS:'--deliberately-invalid-option',NODE_PATH:'unavailable'};
  assert(spawnSync('node',['--version'],{env,windowsHide:true}).error,'Node on PATH must be unavailable');
  const diagnostic=()=>JSON.parse(execute(launcher,['--check-package'],env,scratch));
- let result=diagnostic();assert.equal(result.packageReady,true);assert.equal(result.nativeStatus.supported,true);assert.equal(result.nativeStatus.installed,false);
+ let result=diagnostic();assert.equal(result.packageReady,true);assert.equal(result.nativeStatus.installed,false);const compatible=result.nativeStatus.supported===true;
  const only=path.join(scratch,'exe-only');await fs.mkdir(only);await fs.copyFile(launcher,path.join(only,'Antigravity Custom.exe'));
  assert.equal(JSON.parse(execute(path.join(only,'Antigravity Custom.exe'),['--check-package'],env,scratch,1)).packageReady,false);
  const node=path.join(runtime,'node/node.exe'),installer=path.join(runtime,'src/native/installer.cjs'),data=path.join(roaming,'antigravity-custom');
  const nodeEnv={...env};delete nodeEnv.NODE_OPTIONS;delete nodeEnv.NODE_PATH;
  const action=async op=>execute(node,['-e',`const i=require(process.argv[1]);i.${op}(process.argv[2],{allowTestCopy:true,dataDirectory:process.argv[3]}).then(r=>console.log(JSON.stringify({installed:r.installed,updateAvailable:r.updateAvailable}))).catch(e=>{console.error(e.message);process.exitCode=1})`,installer,copiedExe,data],nodeEnv,scratch);
- await action('install');result=diagnostic();assert.equal(result.nativeStatus.installed,true);assert.equal(result.nativeStatus.updateAvailable,false);
- await action('install');assert.equal(diagnostic().nativeStatus.updateAvailable,false);
+ if(compatible){
+  await action('install');result=diagnostic();assert.equal(result.nativeStatus.installed,true);assert.equal(result.nativeStatus.updateAvailable,false);
+  await action('install');assert.equal(diagnostic().nativeStatus.updateAvailable,false);
+  await action('uninstall');assert.equal(diagnostic().nativeStatus.installed,false);
+ }else{
+  execute(node,['-e','require(process.argv[1]).install(process.argv[2],{allowTestCopy:true}).then(()=>process.exit(0)).catch(()=>process.exit(2))',installer,copiedExe],nodeEnv,scratch,2);
+  assert.equal(diagnostic().nativeStatus.supported,false);
+ }
  assert.equal(hash(await fs.readFile(copiedExe)),liveExeHash);
- await action('uninstall');assert.equal(diagnostic().nativeStatus.installed,false);assert.equal(hash(await fs.readFile(path.join(resources,'app.asar'))),hash(originalBytes));
+ assert.equal(hash(await fs.readFile(path.join(resources,'app.asar'))),hash(originalBytes));
+ const manage=path.join(runtime,'src/core/manage.cjs'),preset=path.join(scratch,'shared.agc.json');
+ assert.equal(JSON.parse(execute(node,[manage,data,'export-preset',preset],nodeEnv,scratch)),true);
+ assert.equal(JSON.parse(execute(node,[manage,data,'import-preset',preset],nodeEnv,scratch)).presets.at(-1).id.startsWith('custom-'),true);
+ assert.equal(execute(node,[manage,data,'usage','today'],nodeEnv,scratch,1),'');
  await fs.writeFile(path.join(resources,'app.asar'),'unsupported fixture');
  execute(node,['-e','require(process.argv[1]).install(process.argv[2],{allowTestCopy:true}).then(()=>process.exit(0)).catch(()=>process.exit(2))',installer,copiedExe],nodeEnv,scratch,2);
  assert.equal(await fs.readFile(path.join(resources,'app.asar'),'utf8'),'unsupported fixture');
  assert.equal(hash(await fs.readFile(liveExe)),liveExeHash);assert.equal(hash(await fs.readFile(liveAsar)),liveAsarHash);
  assert.equal(await fs.stat(path.join(data,'security.json')).then(()=>true,()=>false),false);
- const report={passed:true,checks:['all packaged hashes','Unicode/spaces relocation','no Node on PATH','hostile Node environment removed','release EXE refuses missing runtime without source fallback','bundled native install/update/uninstall on App copy','byte-for-byte ASAR restore','Google executable unchanged','unknown ASAR rejected','no credential creation','live App unchanged'],appVersion:result.nativeStatus.appVersion,zipSha256:hash(await fs.readFile(zip)),extracted:path.relative(root,bundle)};
+ const report={passed:true,checks:['all packaged hashes','Unicode/spaces relocation','no Node on PATH','hostile Node environment removed','release EXE refuses missing runtime without source fallback',...(compatible?['bundled native install/update/uninstall on App copy','byte-for-byte ASAR restore']:['installed App version is unsupported and its copy was refused']),'bundled preset round trip and telemetry opt-in','Google executable unchanged','unknown ASAR rejected','no credential creation','live App unchanged'],appCompatibility:compatible?'supported copy passed':'unsupported copy refused',appVersion:result.nativeStatus.appVersion,zipSha256:hash(await fs.readFile(zip)),extracted:path.relative(root,bundle)};
  await fs.writeFile(path.join(root,'work/portable-verification.json'),JSON.stringify(report,null,2)+'\n');
  // Remove only the owned Google fixture, not the extracted release being inspected.
  if(path.dirname(compatibility)!==path.join(runtime,'work'))throw new Error('Unexpected fixture path');

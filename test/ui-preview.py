@@ -7,6 +7,9 @@ root=Path(__file__).resolve().parents[1]
 state=json.loads(subprocess.check_output(['node','-e',"const {normalizeConfig}=require('./src/core/config.cjs');const {BUILTINS}=require('./src/core/presets.cjs');console.log(JSON.stringify({config:normalizeConfig({selectedPreset:'sao-aincrad'}),builtins:BUILTINS,security:{configured:true,unlocked:true},configured:true,authenticated:false,ready:true,appVersion:'0.5.0',hostMode:'fixture',nativeStatus:{installed:false},integration:{state:'disconnected'}}))"],cwd=root,text=True,encoding='utf-8'))
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+    def copyfile(self, source, outputfile):
+        try: super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError): pass
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 base=f'http://127.0.0.1:{server.server_port}'
@@ -29,8 +32,8 @@ with sync_playwright() as p:
     page.locator('#listen-sao').click()
     page.locator('#stop-sao-audio').click()
     page.evaluate('document.fonts.ready')
-    expect(page.locator('.theme-card').first).to_have_css('opacity','1')
-    expect(page.locator('.theme-card').nth(1)).to_have_css('opacity','1')
+    expect(page.locator('.sub-preset-card').first).to_have_css('opacity','1')
+    expect(page.locator('.sub-preset-card').nth(1)).to_have_css('opacity','1')
     page.screenshot(path=str(root/'work/sao-dashboard.png'),full_page=True)
     assert page.locator('[data-preset="sao-aincrad"]').get_attribute('aria-pressed')=='true'
     for id in ['sao-alfheim','sao-ggo','sao-calibur','sao-rosario','gundam','sao-aincrad']:
@@ -153,12 +156,21 @@ with sync_playwright() as p:
         assert gundam.locator('#startup-music').evaluate('e=>e.volume')==.07
         gundam.locator('#password').fill('fixture-password');gundam.locator('#authenticate').click()
         gundam.locator('#welcome').wait_for(state='visible')
+        gundam.evaluate("""()=>{
+          window.entryVolumes=[];
+          const music=document.querySelector('#startup-music');
+          music.addEventListener('volumechange',()=>window.entryVolumes.push(music.volume));
+        }""")
         gundam.locator('#enter-system').click()
         expect(gundam.locator('#cue-audio')).to_have_js_property('paused',False)
         assert gundam.locator('#cue-audio').evaluate('e=>e.src.endsWith("gundam-battle-start.mp3")')
         gundam.wait_for_timeout(1600)
         assert gundam.evaluate('window.entryFinished')==0
-        assert gundam.locator('#startup-music').evaluate('e=>!e.paused&&e.volume===.25')
+        assert gundam.locator('#startup-music').evaluate('e=>e.volume===0')
+        fade = gundam.evaluate('window.entryVolumes')
+        assert any(0 < volume < .25 for volume in fade), fade
+        decreasing = [value for value in fade if value < .25]
+        assert decreasing == sorted(decreasing, reverse=True), fade
         expect(gundam.locator('#startup-music')).to_have_js_property('paused',True,timeout=9000)
         assert gundam.evaluate('window.entryFinished')==1
         assert gundam.locator('#cue-audio').evaluate('e=>e.paused')
@@ -200,9 +212,15 @@ with sync_playwright() as p:
             assert pending.locator('#retry-ready').is_visible()
             pending.screenshot(path=str(root/'work/boot-wait-fallback.png'))
         else:assert pending.locator('#retry-ready').is_hidden()
-        pending.locator('#enter-system').click();pending.clock.run_for(1300)
+        if backend_ready:
+            expect(pending.locator('#open-custom-settings')).to_be_visible(timeout=1500)
+            pending.locator('#open-custom-settings').click()
+        else:
+            pending.locator('#enter-system').click()
+        pending.clock.run_for(1300)
         assert pending.evaluate('window.finishRequests.length')==1
         assert pending.evaluate('window.finishRequests[0].allowPending')==(not backend_ready)
+        assert pending.evaluate('Boolean(window.finishRequests[0].openSettings)')==backend_ready
         pending.close()
     assert not errors,errors
     print('PASS: all three Gundam/Focus presets play private audio in Tauri Blob previews and native splashes; floating SAO; SAO-only controls; startup scope; entry stops audio; silent ending; auth safety; reduced motion; missing-quota readiness fallback and missed-event recovery; no page errors')

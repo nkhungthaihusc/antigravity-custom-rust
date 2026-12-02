@@ -69,6 +69,8 @@ pub struct LauncherConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IntegrationConfig {
     pub enabled: bool,
+    #[serde(rename = "telemetryEnabled", default)]
+    pub telemetry_enabled: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -207,7 +209,7 @@ pub fn default_config() -> AppConfig {
             volume: 25,
             audio_id: "".into(),
             theme_audio_ids: std::collections::HashMap::new(),
-            sound_enabled: false,
+            sound_enabled: true,
             chime: true,
             music_scope: "startup".into(),
         },
@@ -224,7 +226,7 @@ pub fn default_config() -> AppConfig {
             executable: "".into(),
             minimize_after_launch: true,
         },
-        integration: IntegrationConfig { enabled: false },
+        integration: IntegrationConfig { enabled: false, telemetry_enabled: false },
         accessibility: AccessibilityConfig { reduced_motion: false },
         rg: RgConfig {
             enabled: true,

@@ -1,6 +1,6 @@
 const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const CUE_FILES=Object.freeze({begin:'01_gp-base.mp3',verifying:'02_chuan-bi.mp3',authenticated:'03_plavsky.mp3',welcome:'04_quet.mp3',enter:'07_bat-dau-tran.mp3',shutdown:'08_ket-thuc.mp3'});
-async function importCueFolder(folder,assetsDirectory,config){
+async function importCueFolder(folder,assetsDirectory,config,save=value=>value){
  const root=await fs.realpath(folder),sources=[];
  for(const [event,name] of Object.entries(CUE_FILES)){
   const candidate=path.join(root,name),real=await fs.realpath(candidate);
@@ -15,7 +15,8 @@ async function importCueFolder(folder,assetsDirectory,config){
  await fs.mkdir(assetsDirectory,{recursive:true});const copied=[];
  try{
   for(const source of sources){const target=path.join(assetsDirectory,source.id);await fs.copyFile(source.real,target,fs.constants.COPYFILE_EXCL);copied.push(target);}
+  const next=structuredClone(config);next.rg={...next.rg,audioMode:'events',cueAudioIds:Object.fromEntries(sources.map(s=>[s.event,s.id]))};
+  return await save(next);
  }catch(error){await Promise.allSettled(copied.map(file=>fs.unlink(file)));throw error;}
- const next=structuredClone(config);next.rg={...next.rg,audioMode:'events',cueAudioIds:Object.fromEntries(sources.map(s=>[s.event,s.id]))};return next;
 }
 module.exports={CUE_FILES,importCueFolder};

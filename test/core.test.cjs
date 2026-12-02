@@ -35,11 +35,20 @@ test('concurrent initial setup allows exactly one password, corrupt records fail
 });
 test('preset export excludes all machine/private values; imports whitelist data', () => {
   const config=normalizeConfig({launcher:{executable:'C:\\private\\Antigravity.exe'},splash:{displayName:'Private name',audioId:'abcdef12-abcd-abcd-abcd-abcdef123456.mp3'},integration:{enabled:true}});
+  assert.equal(config.integration.telemetryEnabled,false);
   const exported=exportPreset(config), json=JSON.stringify(exported);
   for(const term of ['Private name','private','executable','audioId','integration','password'])assert.equal(json.includes(term),false);
   exported.launcher={executable:'C:\\evil.exe'};exported.splash.displayName='attacker';exported.splash.audioId='../secret';exported.preset.accent='url(https://evil.example)';exported.preset.__proto__={polluted:true};
   const imported=importPreset(config,exported,'custom-test');assert.equal(imported.launcher.executable,config.launcher.executable);assert.equal(imported.splash.displayName,'Private name');assert.equal(imported.splash.audioId,config.splash.audioId);assert.equal(imported.integration.enabled,true);assert.match(imported.presets.at(-1).accent,/^#[0-9a-f]{6}$/i);assert.equal({}.polluted,undefined);
   assert.throws(()=>importPreset(config,{format:'bad'},'bad'));
+  const styled = normalizeConfig({
+    presets: [{ ...config.presets[0], id: 'custom-private', name: 'Private name', description: 'C:/Secret/Profile' }],
+    selectedPreset: 'custom-private',
+    rg: { systemName: 'Private control system', readyText: 'Hello Private name' }
+  });
+  const portable = JSON.stringify(exportPreset(styled));
+  for (const term of ['Private', 'custom-private', 'Secret']) assert.ok(!portable.includes(term));
+
 });
 test('config validation bounds effects and blocks asset traversal', () => {
   const config=normalizeConfig({splash:{durationMs:-3,volume:1000,mediaId:'../../security.json'},wallpaper:{opacity:999,blur:-4},selectedPreset:'missing',presets:[{id:'../../../bad'}]});

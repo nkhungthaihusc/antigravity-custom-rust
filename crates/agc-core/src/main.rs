@@ -1,6 +1,6 @@
 use agc_core::config::ConfigStore;
 use agc_core::get_data_dir;
-use agc_core::quota::get_live_quota;
+use agc_core::quota::{get_live_quota, LiveQuota};
 use agc_core::security::SecurityManager;
 use std::env;
 
@@ -17,7 +17,11 @@ fn main() {
 
     match command {
         "quota" => {
-            let quota = get_live_quota();
+            let quota = if store.load().integration.telemetry_enabled {
+                get_live_quota(&data_dir)
+            } else {
+                LiveQuota::empty()
+            };
             if let Ok(json) = serde_json::to_string_pretty(&quota) {
                 println!("{}", json);
             }
@@ -30,7 +34,7 @@ fn main() {
             let response = serde_json::json!({
                 "security": sec_status,
                 "dataDirectory": data_dir.display().to_string(),
-                "coreVersion": "0.5.0-rust"
+                "coreVersion": concat!(env!("CARGO_PKG_VERSION"), "-rust")
             });
             println!("{}", serde_json::to_string_pretty(&response).unwrap());
         }
@@ -71,9 +75,9 @@ fn main() {
             }
         }
         _ => {
-            println!("Antigravity Custom Core (Rust native v0.5.0)");
+            println!("Antigravity Custom Core (Rust native v{})", env!("CARGO_PKG_VERSION"));
             println!("Commands:");
-            println!("  agc quota           Read live AI Engine quota telemetry");
+            println!("  agc quota           Read the last saved quota snapshot");
             println!("  agc status          Get security and runtime status");
             println!("  agc config          Get active configuration");
             println!("  agc verify <pwd>    Verify master password");

@@ -1,6 +1,6 @@
 {
   "name": "antigravity-custom",
-  "version": "0.5.0",
+  "version": "0.6.6",
   "private": true,
   "description": "High-performance Rust launcher, native splash and theme customization for Antigravity App",
   "author": "Antigravity Custom contributors",

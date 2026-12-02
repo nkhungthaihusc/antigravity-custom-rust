@@ -3,13 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' agc-asset: data:; media-src 'self' agc-asset: blob:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' agc-asset: data: blob:; media-src 'self' agc-asset: blob:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Antigravity Custom</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rg.css">
   <link rel="stylesheet" href="sao.css">
+  <link rel="stylesheet" href="native-settings.css">
 </head>
 <body>
+  <script>
+    (() => {
+      const q = new URLSearchParams(location.search);
+      if (q.get('native') === '1') {
+        document.body.classList.add('native-settings-mode', 'native-settings-pending');
+        if (q.get('embedded') === '1') document.body.classList.add('native-settings-embedded');
+        const tone = q.get('tone');
+        if (tone === 'light' || tone === 'dark') document.body.dataset.nativeTone = tone;
+      }
+    })();
+  </script>
   <svg class="icon-definitions" aria-hidden="true"><defs>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7Z"/></symbol>
@@ -38,7 +50,7 @@
         <h1>White Gundam<br>& SAO Systems</h1>
         <p>Khởi đầu mang dấu ấn riêng biệt.<br>Live Wallpaper, Native Splash và kiểm soát hạn mức AI thời gian thực.</p>
       </div>
-      <span class="gate-coordinate">AGC // PRO EDITION // 0.5.0</span>
+      <span class="gate-coordinate">AGC // PRO EDITION // 0.6.6</span>
     </div>
     <div class="gate-form-wrap">
       <form id="auth-form" class="auth-form">
@@ -74,6 +86,7 @@
         <button class="nav-item active" data-panel="themes"><svg class="icon"><use href="#i-grid"/></svg>Chủ đề & Màu sắc</button>
         <button class="nav-item" data-panel="wallpaper"><svg class="icon"><use href="#i-image"/></svg>Nền trong App</button>
         <button class="nav-item" data-panel="splash"><svg class="icon"><use href="#i-play"/></svg>Khởi động & Âm thanh</button>
+        <button class="nav-item" data-panel="usage"><svg class="icon"><use href="#i-grid"/></svg>Sử dụng</button>
         <button class="nav-item" data-panel="launcher"><svg class="icon"><use href="#i-lock"/></svg>Bảo mật & Mật khẩu</button>
       </nav>
       <div class="sidebar-bottom">
@@ -85,7 +98,7 @@
           </div>
         </div>
         <button class="text-button" id="lock-button"><svg class="icon"><use href="#i-lock"/></svg>Khóa launcher</button>
-        <p class="version">Custom <span id="version">0.5.0</span> · Windows x64</p>
+        <p class="version">Custom <span id="version">0.6.6</span> · Windows x64</p>
       </div>
     </aside>
 
@@ -95,7 +108,7 @@
         <div class="top-actions">
           <span class="save-state" id="save-state" role="status">Đã lưu trên máy</span>
           <button class="button secondary compact" id="preview-button"><svg class="icon"><use href="#i-play"/></svg>Xem splash</button>
-          <button class="button primary compact" id="launch-button">Về Antigravity<svg class="icon"><use href="#i-arrow"/></svg></button>
+          <button class="button primary compact" id="launch-button">Mở Antigravity<svg class="icon"><use href="#i-arrow"/></svg></button>
         </div>
       </header>
 
@@ -108,7 +121,11 @@
               <h1>Thư viện chủ đề</h1>
               <p class="muted">Khám phá các bộ sưu tập chủ đề: bấm vào từng bộ để xem các biến thể nhỏ bên trong.</p>
             </div>
-            <button class="button secondary" id="duplicate-button"><svg class="icon"><use href="#i-sparkles"/></svg>Tạo bản riêng</button>
+            <div class="preset-actions">
+              <button class="button secondary" id="duplicate-button" type="button"><svg class="icon"><use href="#i-sparkles"/></svg>Tạo bản riêng</button>
+              <button class="button secondary" id="import-preset" type="button">Nhập preset</button>
+              <button class="button secondary" id="export-preset" type="button">Xuất preset</button>
+            </div>
           </div>
 
           <div class="notice sao-setup" hidden>
@@ -159,14 +176,15 @@
                 <div class="mini-splash">
                   <span class="mini-label">WHITE GUNDAM · NEURAL INTERFACE</span>
                   <strong id="preview-greeting">White Gundam · Online</strong>
-                  <div class="mini-quota-preview">
-                    <span>✦ Gemini 83%</span>
-                    <span>◈ Codex 100%</span>
-                  </div>
+
                   <span class="mini-progress"></span>
                 </div>
               </div>
               <div class="preview-details">
+                <label class="setting-row" id="native-preset-row" hidden>
+                  <span><b>Preset</b></span>
+                  <select id="native-preset-picker" aria-label="Preset"></select>
+                </label>
                 <h2 id="selected-name"></h2>
                 <p class="muted" id="selected-description"></p>
                 <div class="swatches" id="swatches"></div>
@@ -178,10 +196,12 @@
                   <span><b>Chuyển động (Motion)</b><small>Vòng sáng Plavsky và quét bản vẽ</small></span>
                   <input class="switch" id="preset-motion" type="checkbox">
                 </label>
-                <label for="preset-accent">Màu nhấn chủ đạo (Accent)</label>
-                <div class="color-row">
-                  <input id="preset-accent" type="color">
-                  <span id="accent-code"></span>
+                <div class="preset-color">
+                  <label for="preset-accent">Màu nhấn chủ đạo (Accent)</label>
+                  <div class="color-row">
+                    <input id="preset-accent" type="color">
+                    <span id="accent-code"></span>
+                  </div>
                 </div>
                 <button class="button secondary full" id="reset-preset">Khôi phục chủ đề gốc</button>
                 <button class="text-button danger" id="delete-preset" hidden>Xóa chủ đề riêng</button>
@@ -329,6 +349,9 @@
                 <div class="file-row">
                   <span id="audio-file">Chưa chọn nhạc</span>
                   <button class="button secondary" data-import="audio">Chọn nhạc</button>
+                  <button class="button secondary" data-import="startup-audio" type="button">Nhập nhạc lúc vào</button>
+                  <button class="button secondary" data-import="end-audio" type="button">Nhập nhạc lúc thoát</button>
+                  <button class="button secondary" id="import-cues" type="button">Nhập bộ cue Gundam</button>
                   <button class="text-button" data-clear="audio">Bỏ chọn</button>
                 </div>
                 <div class="field">
@@ -348,6 +371,144 @@
               <p>Khoảng 2–4 giây thường đủ để nhìn thấy chủ đề mà vẫn vào làm việc nhanh chóng.</p>
               <button class="button secondary full" id="preview-splash-secondary">Xem trước splash</button>
             </aside>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-usage" hidden>
+          <div class="page-heading">
+            <div>
+              <h1>Sử dụng</h1>
+              <p class="muted">Quota và số liệu sử dụng Antigravity App trên máy này.</p>
+            </div>
+          </div>
+          <div class="settings-card">
+            <label class="setting-row">
+              <span><b>Bật quota và theo dõi phiên</b><small>Đọc telemetry cục bộ và hiện HUD trong Antigravity App sau khi xác thực.</small></span>
+              <input class="switch" id="telemetry-enabled" type="checkbox">
+            </label>
+          </div>
+          <div class="settings-stack usage-data" id="usage-data" hidden>
+            <section class="settings-card">
+              <div class="usage-heading">
+                <h2>Quota</h2>
+                <button type="button" class="button secondary" id="usage-refresh">Làm mới</button>
+              </div>
+              <ul class="usage-quota" id="usage-quota" aria-label="Các khung quota"></ul>
+            </section>
+            <section class="settings-card">
+              <h2>Số liệu yêu cầu</h2>
+              <div class="usage-filters">
+                <label>Khoảng thời gian
+                  <select id="usage-range">
+                    <option value="today">Hôm nay</option>
+                    <option value="7d">7 ngày qua</option>
+                    <option value="30d">30 ngày qua</option>
+                    <option value="all">Toàn bộ</option>
+                  </select>
+                </label>
+                <label>Model <select id="usage-model"><option value="">Tất cả model</option></select></label>
+              </div>
+              <p id="usage-status" role="status"></p>
+              <div id="usage-summary" hidden>
+                <div class="usage-kpis">
+                  <article class="usage-kpi">
+                    <span class="usage-kpi-label">Lượt yêu cầu</span>
+                    <strong class="usage-kpi-value" id="usage-requests">—</strong>
+                    <small class="usage-kpi-sub"><span id="usage-success">0 thành công</span> · <span id="usage-errors">0</span> lỗi</small>
+                    <div class="usage-spark" id="spark-requests" aria-hidden="true"></div>
+                  </article>
+                  <article class="usage-kpi">
+                    <span class="usage-kpi-label">Tổng Token</span>
+                    <strong class="usage-kpi-value" id="usage-tokens">—</strong>
+                    <small class="usage-kpi-sub"><span id="usage-input">—</span> vào / <span id="usage-output">—</span> ra · Cache <span id="usage-cache">—</span></small>
+                    <div class="usage-spark" id="spark-tokens" aria-hidden="true"></div>
+                  </article>
+                  <article class="usage-kpi">
+                    <span class="usage-kpi-label">Chi phí ước tính</span>
+                    <strong class="usage-kpi-value" id="usage-cost">—</strong>
+                    <small class="usage-kpi-sub" id="usage-cost-avg">Trung bình — / lượt</small>
+                    <div class="usage-spark" id="spark-cost" aria-hidden="true"></div>
+                  </article>
+                </div>
+
+                <div class="usage-subcard">
+                  <div class="usage-subhead">
+                    <h3>Biểu đồ nhiệt 53 tuần</h3>
+                    <div class="usage-seg" id="heatmap-metric" role="group" aria-label="Chỉ số biểu đồ nhiệt">
+                      <button type="button" class="active" data-metric="tokens">Token</button>
+                      <button type="button" data-metric="requests">Lượt</button>
+                      <button type="button" data-metric="costUsd">Chi phí</button>
+                    </div>
+                  </div>
+                  <div class="usage-heatmap" id="usage-heatmap" aria-label="Biểu đồ nhiệt sử dụng"></div>
+                </div>
+
+                <div class="usage-subcard">
+                  <div class="usage-subhead">
+                    <h3>Phân bổ theo Model</h3>
+                  </div>
+                  <div class="usage-donuts">
+                    <div class="usage-donut-wrap">
+                      <div class="usage-donut" id="donut-tokens"></div>
+                      <span>Token</span>
+                    </div>
+                    <div class="usage-donut-wrap">
+                      <div class="usage-donut" id="donut-cost"></div>
+                      <span>Chi phí (USD)</span>
+                    </div>
+                    <ul class="usage-legend" id="usage-legend"></ul>
+                  </div>
+                </div>
+
+                <div class="usage-table" tabindex="0" role="region" aria-label="Số liệu theo model">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Model</th>
+                        <th scope="col">Lượt</th>
+                        <th scope="col">Token</th>
+                        <th scope="col">Cache hit</th>
+                        <th scope="col">Chi phí</th>
+                        <th scope="col">TB tok/s</th>
+                        <th scope="col">Đỉnh tok/s</th>
+                        <th scope="col">Lỗi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="usage-results"></tbody>
+                  </table>
+                </div>
+
+                <div class="usage-subcard">
+                  <div class="usage-subhead">
+                    <h3>Sự kiện Request &amp; Bất thường Cache</h3>
+                    <div class="usage-event-filters">
+                      <input id="usage-event-search" type="search" placeholder="Lọc model hoặc phiên…" aria-label="Lọc sự kiện">
+                      <select id="usage-event-status" aria-label="Trạng thái sự kiện">
+                        <option value="all">Tất cả</option>
+                        <option value="anomaly">Rớt Cache bất thường</option>
+                        <option value="error">Lỗi</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="usage-table" tabindex="0" role="region" aria-label="Danh sách request gần đây">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Thời gian</th>
+                          <th scope="col">Model</th>
+                          <th scope="col">Tốc độ / TTFT</th>
+                          <th scope="col">Vào</th>
+                          <th scope="col">Cache hit</th>
+                          <th scope="col">Ra</th>
+                          <th scope="col">Chi phí</th>
+                        </tr>
+                      </thead>
+                      <tbody id="usage-events-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
         </section>
 

@@ -3,12 +3,12 @@
 
 use agc_core::config::{default_builtins, AppConfig, ConfigStore};
 use agc_core::get_data_dir;
-use agc_core::quota::{get_live_quota, LiveQuota};
 use agc_core::security::{SecurityManager, SecurityStatus};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use tauri::State;
 mod native_runtime;
+mod settings_commands;
 
 struct AppState {
     data_dir: PathBuf,
@@ -51,11 +51,6 @@ fn native_status() -> serde_json::Value {
 }
 
 #[tauri::command]
-fn get_quota() -> LiveQuota {
-    get_live_quota()
-}
-
-#[tauri::command]
 fn bootstrap(state: State<AppState>) -> Result<serde_json::Value, String> {
     let security = state.security.lock().unwrap();
     let store = ConfigStore::new(&state.data_dir);
@@ -67,7 +62,7 @@ fn bootstrap(state: State<AppState>) -> Result<serde_json::Value, String> {
         "config": config,
         "security": security_status,
         "builtins": default_builtins(),
-        "appVersion": "0.5.0",
+        "appVersion": env!("CARGO_PKG_VERSION"),
         "hostMode": "tauri-native",
         "detectedPath": detected_path,
         "nativeStatus": native_status(),
@@ -190,7 +185,13 @@ fn main() {
     tauri::Builder::default()
         .manage(AppState { data_dir, security })
         .invoke_handler(tauri::generate_handler![
-            get_quota,
+            settings_commands::get_quota,
+            settings_commands::usage,
+            settings_commands::import_media,
+            settings_commands::import_cues,
+            settings_commands::import_preset,
+            settings_commands::export_preset,
+            settings_commands::preview_visual,
             bootstrap,
             setup_password,
             unlock,

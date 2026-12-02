@@ -57,8 +57,8 @@ mod tests {
 
     #[test]
     fn test_live_quota() {
-        let q = quota::get_live_quota();
-        assert!(q.gemini5h <= 100);
-        assert!(q.geminiWeek <= 100);
+        let directory = tempfile::tempdir().unwrap();
+        let q = quota::get_live_quota(directory.path());
+        assert_eq!(serde_json::to_value(q).unwrap(), serde_json::json!({"schemaVersion":1,"sources":[]}));
     }
 }

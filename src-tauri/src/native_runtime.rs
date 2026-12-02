@@ -16,7 +16,7 @@ pub fn resolve(executable: &Path, development_root: Option<&Path>) -> Result<Nat
             return Err("Bộ tài nguyên runtime không hợp lệ. Hãy giải nén lại toàn bộ ZIP.".into());
         }
         let node = root.join("node/node.exe");
-        for file in [&node, &root.join("scripts/native-install.cjs"), &root.join("src/native/installer.cjs")] {
+        for file in [&node, &root.join("scripts/native-install.cjs"), &root.join("src/native/installer.cjs"), &root.join("src/core/manage.cjs")] {
             if !file.is_file() { return Err("Thiếu file trong runtime. Hãy giải nén toàn bộ ZIP và giữ runtime cạnh launcher.".into()); }
         }
         return Ok(NativeRuntime { node, root });
@@ -46,10 +46,10 @@ mod tests {
         let exe = directory.join("Antigravity Custom.exe");
         assert!(resolve(&exe, None).unwrap_err().contains("ZIP"));
         let root = directory.join("runtime");
-        for name in ["node", "scripts", "src/native"] { std::fs::create_dir_all(root.join(name)).unwrap(); }
+        for name in ["node", "scripts", "src/native", "src/core"] { std::fs::create_dir_all(root.join(name)).unwrap(); }
         std::fs::write(root.join("bundle.json"), r#"{"product":"antigravity-custom-portable"}"#).unwrap();
         assert!(resolve(&exe, Some(Path::new("unused-source"))).is_err());
-        for name in ["node/node.exe", "scripts/native-install.cjs", "src/native/installer.cjs"] { std::fs::write(root.join(name), "fixture").unwrap(); }
+        for name in ["node/node.exe", "scripts/native-install.cjs", "src/native/installer.cjs", "src/core/manage.cjs"] { std::fs::write(root.join(name), "fixture").unwrap(); }
         let runtime = resolve(&exe, Some(Path::new("unused-source"))).unwrap();
         assert_eq!(runtime.root, root);
         assert_eq!(runtime.node, root.join("node/node.exe"));

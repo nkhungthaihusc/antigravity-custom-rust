@@ -1,0 +1,481 @@
+body.native-settings-mode.native-settings-pending {
+  opacity: 0;
+}
+
+body.native-settings-mode {
+  color-scheme: dark;
+  --bg: var(--host-background, #141416);
+  --text: var(--host-foreground, #f4f4f5);
+  --muted: var(--host-muted, #a1a1aa);
+  --border: var(--host-border, #343438);
+  --accent: var(--host-accent, #8ab4ff);
+  --subtle: var(--muted);
+  --surface: color-mix(in srgb, var(--text) 4%, var(--bg));
+  --raised: color-mix(in srgb, var(--text) 7%, var(--bg));
+  --hover: color-mix(in srgb, var(--text) 12%, var(--bg));
+  --border-subtle: color-mix(in srgb, var(--text) 11%, transparent);
+  --row-divider: color-mix(in srgb, var(--text) 7%, transparent);
+  --danger: #ffaaa0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 var(--host-font, "Segoe UI", system-ui, sans-serif);
+  overflow: hidden;
+}
+
+body.native-settings-mode[data-native-tone="light"] {
+  color-scheme: light;
+  --bg: var(--host-background, #fafafa);
+  --text: var(--host-foreground, #18181b);
+  --muted: var(--host-muted, #52525b);
+  --border: var(--host-border, #dedee2);
+  --accent: var(--host-accent, #2859ae);
+  --border-subtle: color-mix(in srgb, var(--text) 12%, transparent);
+  --row-divider: color-mix(in srgb, var(--text) 8%, transparent);
+  --danger: #a22622;
+}
+
+.native-settings-mode .workspace {
+  min-height: 0;
+  background: var(--bg);
+}
+
+.native-settings-mode :is(
+  .sidebar, .app-footer, .theme-library, .live-preview, .preview-heading,
+  #selected-name, #selected-description, #swatches, .page-heading .eyebrow,
+  .live-badge, .help-card, .wallpaper-preview-wrap,
+  .gate-scene, .gate-footer, .auth-form .small-mark, .auth-form .eyebrow
+),
+.native-settings-embedded .topbar {
+  display: none;
+}
+
+.native-settings-mode .topbar {
+  min-height: 46px;
+  padding: 8px 24px;
+  background: var(--bg) !important;
+  border-color: var(--border) !important;
+  backdrop-filter: none;
+}
+
+.native-settings-mode .breadcrumb {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.native-settings-mode .content {
+  width: 100%;
+  scrollbar-color: color-mix(in srgb, var(--text) 24%, transparent) transparent;
+  scrollbar-width: thin;
+  padding: 16px clamp(16px, 4vw, 32px) 36px;
+  min-height: 0;
+}
+
+body.native-settings-embedded,
+.native-settings-embedded .workspace {
+  background: transparent;
+}
+
+/* Native Appearance glassmorphism: transparent surface so App wallpaper shines through */
+body.native-settings-embedded {
+  --surface: color-mix(in srgb, var(--text) 3%, transparent);
+  --raised: color-mix(in srgb, var(--text) 6%, transparent);
+  --hover: color-mix(in srgb, var(--text) 11%, transparent);
+}
+
+.native-settings-embedded .content {
+  padding-top: 8px;
+}
+
+.native-settings-mode .panel {
+  max-width: 720px;
+}
+
+.native-settings-mode .panel + .panel {
+  margin-top: 26px;
+}
+
+.native-settings-mode .panel .page-heading {
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: flex-end;
+}
+
+.native-settings-mode .page-heading h1 {
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.native-settings-mode .page-heading .muted {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.native-settings-mode :is(.theme-layout, .settings-columns) {
+  display: block;
+}
+
+.native-settings-mode .settings-stack {
+  gap: 12px;
+}
+
+.native-settings-mode :is(.settings-card, .preview-panel, .auth-form, .notice) {
+  background: var(--surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: none;
+  backdrop-filter: blur(12px);
+  color: var(--text);
+}
+
+.native-settings-mode .settings-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.native-settings-mode .preview-details {
+  padding: 0 !important;
+}
+
+.native-settings-mode .notice {
+  padding: 12px 16px;
+}
+
+.native-settings-mode :is(.settings-card, .notice) h2 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.native-settings-mode .settings-card > h2 {
+  padding: 11px 16px 9px;
+  border-bottom: 1px solid var(--row-divider);
+  color: var(--text);
+}
+
+.native-settings-mode .settings-card > p.muted {
+  padding: 8px 16px 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.native-settings-mode .settings-card > :is(.setting-row, .field, .file-row, .preset-color, .mode-toggle-group, .usage-heading, .usage-filters, #usage-summary, .usage-quota) {
+  padding: 10px 16px;
+  margin: 0;
+  border-bottom: 1px solid var(--row-divider);
+}
+
+.native-settings-mode .settings-card > :last-child {
+  border-bottom: none;
+}
+
+.native-settings-mode .setting-row {
+  min-height: 42px;
+  gap: 16px;
+}
+
+.native-settings-mode .setting-row b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.native-settings-mode .setting-row small {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 1px;
+}
+
+.native-settings-mode .preview-details > :is(.field, .setting-row, .preset-color) {
+  border-bottom: 1px solid var(--row-divider);
+  margin: 0;
+  padding: 10px 16px;
+}
+
+.native-settings-mode .preview-details > :last-child {
+  border-bottom: none;
+}
+
+.native-settings-mode :is(.preview-details > .field, .settings-card > .field, .preset-color) {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 16px;
+}
+
+.native-settings-mode .field label,
+.native-settings-mode .preset-color label {
+  margin: 0;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.native-settings-mode .field label output {
+  color: var(--muted);
+  font-weight: 400;
+  margin-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.native-settings-mode .preset-color .color-row {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.native-settings-mode :is(.preview-details, .settings-card) .field input:not([type="range"]):not([type="checkbox"]):not([type="color"]) {
+  width: min(36vw, 220px);
+}
+
+.native-settings-mode .field input[type="range"] {
+  width: min(36vw, 200px);
+  accent-color: var(--accent);
+  height: 4px;
+}
+
+.native-settings-mode .file-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.native-settings-mode .file-row > span {
+  margin-inline-end: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.native-settings-mode .preset-actions {
+  justify-content: flex-start;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.native-settings-mode .preview-details > .button,
+.native-settings-mode .preview-details > .text-button {
+  margin: 10px 16px;
+  width: auto;
+}
+
+.native-settings-mode :is(label, .mode-toggle-btn) {
+  color: var(--text);
+}
+
+.native-settings-mode :is(input:not([type="checkbox"]):not([type="range"]):not([type="color"]), select, .button) {
+  max-width: 100%;
+  min-height: 28px;
+  padding: 4px 10px;
+  background: var(--raised) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  transition: background-color 0.12s ease !important;
+  color: var(--text) !important;
+  font-size: 12px;
+}
+
+.native-settings-mode .button {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.native-settings-mode .button:hover {
+  background: var(--hover) !important;
+}
+
+.native-settings-mode :is(button, input, select, .usage-table):focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+  box-shadow: none !important;
+}
+
+.native-settings-mode #native-preset-picker {
+  width: min(40vw, 220px);
+}
+
+@supports (appearance: base-select) {
+  .native-settings-mode select,
+  .native-settings-mode select::picker(select) {
+    appearance: base-select;
+  }
+
+  .native-settings-mode select {
+    align-items: center;
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .native-settings-mode select::picker(select) {
+    color: var(--text);
+    background: color-mix(in srgb, var(--text) 7%, var(--bg));
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    box-shadow: 0 10px 28px #0004;
+    padding: 4px;
+    margin-block: 5px;
+    max-height: min(336px, 56vh);
+    scrollbar-width: thin;
+  }
+
+  .native-settings-mode select::picker-icon {
+    color: var(--muted);
+    font-size: .85em;
+  }
+
+  .native-settings-mode select option {
+    min-height: 30px;
+    padding: 4px 8px;
+    gap: 8px;
+    border-radius: 6px;
+    white-space: normal;
+  }
+
+  .native-settings-mode select option:checked {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .native-settings-mode select option:is(:hover, :focus-visible) {
+    background: var(--hover);
+  }
+
+  .native-settings-mode select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--accent);
+  }
+}
+
+.native-settings-mode input[type="color"] {
+  width: 26px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 6px !important;
+  border: 1px solid var(--border-subtle) !important;
+  background: transparent !important;
+}
+
+.native-settings-mode .switch {
+  width: 34px;
+  height: 18px;
+  background: color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+.native-settings-mode .switch::before {
+  width: 14px;
+  height: 14px;
+  background: var(--text);
+}
+
+.native-settings-mode .switch:checked {
+  background: var(--accent);
+}
+
+/* Segmented control matching native Appearance ("Default | Verbose", "System | Light | Dark") */
+.native-settings-mode .mode-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px !important;
+  margin: 10px 16px !important;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+.native-settings-mode .mode-toggle-btn {
+  flex: 0 1 auto;
+  min-height: 24px;
+  padding: 3px 11px;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  box-shadow: none !important;
+}
+
+.native-settings-mode .mode-toggle-btn:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent) !important;
+}
+
+.native-settings-mode .mode-toggle-btn.active {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 14%, transparent) !important;
+}
+
+.native-settings-mode .mode-toggle-btn :is(small, svg) {
+  display: none;
+}
+
+.native-settings-mode :is(.file-row, .preset-actions) .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.native-settings-mode :is(.danger, .error) {
+  color: var(--danger);
+}
+
+.native-settings-mode .error:empty {
+  display: none;
+}
+
+.native-settings-mode :is(#open-data, #lock-button) {
+  align-self: flex-start;
+}
+
+.native-settings-mode .gate {
+  display: flex;
+  justify-content: center;
+}
+
+.native-settings-mode .gate-form-wrap {
+  padding: 20px;
+  width: 100%;
+}
+
+.native-settings-mode .auth-form {
+  padding: 20px;
+}
+
+.native-settings-mode .auth-form h2 {
+  font-size: 18px;
+}
+
+.native-settings-mode .toast {
+  background: var(--raised);
+  border-color: var(--border-subtle);
+  color: var(--text);
+}
+
+.native-settings-mode .splash-overlay {
+  --accent: var(--splash-accent);
+}
+
+.native-settings-mode #panel-usage .settings-card {
+  padding: 0 !important;
+}
+
+.native-settings-mode #panel-usage .setting-row {
+  padding: 10px 16px;
+}
+
+.native-settings-mode .usage-kpi,
+.native-settings-mode .usage-subcard {
+  background: var(--surface);
+  border-color: var(--border-subtle);
+}
+
+.native-settings-mode .usage-seg {
+  border-color: var(--border-subtle);
+}

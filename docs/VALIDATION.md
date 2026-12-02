@@ -1,5 +1,134 @@
 # Validation
 
+## 0.6.6 composer metrics and entry audio — 2026-12-02
+
+- Edge verified Context, compactions, current model-group quota for the 5-hour
+  and weekly windows, and throughput in one composer row. The fixture covered
+  switching model groups and displaying token counts when capacity is missing.
+- Native splash browser checks verified that Gundam and Focus background music
+  reaches zero through decreasing volume samples after Start. The entry cue
+  still completes before the App opens. The Electron authorization fixture,
+  JavaScript syntax check and all 40 Node tests passed.
+- The packaged Tauri smoke test and portable checks passed, including native
+  install/update/uninstall and byte-for-byte ASAR restore on a copy of the
+  actual App 2.36.0. The live App remained open on its installed version.
+
+## 0.6.5 Settings surfaces and composer — 2026-12-02
+
+### Fixtures
+
+- Edge verified the light and dark Settings picker, keyboard opening and Escape,
+  preset persistence, transparent embedded backgrounds and wallpaper visibility.
+- The composer fixture verified the horizontal model and context row, the
+  running and approval-wait states, reduced motion and a replacement composer.
+  The Electron fixture checked that the embedded WebContentsView receives an
+  alpha-zero background and still follows appearance updates.
+- JavaScript checks, 40 Node tests, preview checks and the packaged Tauri smoke
+  test passed.
+
+### Antigravity App 2.36.0
+
+- A copy of the actual App opened the direct Custom settings from its native
+  splash and rendered the styled picker with keyboard controls. Its original
+  ASAR was restored byte for byte.
+- The portable ZIP passed checksum, relocation, install, update and uninstall checks.
+- The embedded Settings and composer behaviors were exercised in fixtures.
+  The installed App stayed open and the launcher reported an update available.
+
+## 0.6.4 native Settings appearance — 2026-12-02
+
+### Fixtures
+
+- Edge verified compact light and dark layouts, contrast tokens, live theme
+  changes, preset persistence and scrolling into usage. The Hub fixture
+  verified opening Custom from the original sidebar and restoring General.
+- The Electron fixture verified host colors and font through the sandboxed
+  Settings bridge. The packaged Tauri smoke check covered login, gated
+  commands and telemetry with an isolated profile.
+- JavaScript syntax checks, all 40 Node tests and the launcher preview checks
+  passed.
+
+### Antigravity App 2.36.0 and portable package
+
+- The portable ZIP passed checksum and relocation checks. Install, update,
+  uninstall and byte-for-byte ASAR restore passed on a copy of App 2.36.0.
+- The launcher detected the installed App 2.36.0 as supported and reported a
+  helper update available. The running App was left untouched. Live Settings
+  rendering in that App session was not exercised.
+- The previous launcher held the unversioned convenience EXE open. The ZIP
+  and the side-by-side versioned launcher contain the new release.
+
+## 0.6.3 one-second quota checks — 2026-12-02
+
+- The Edge fixture confirmed one-second checks for the native Antigravity quota
+  source, no overlap during a slow response, and suspension when the document
+  is hidden. A successful result is persisted when its quota fields change,
+  with periodic freshness updates for unchanged values.
+- The Node and Electron fixtures verified that changing a Codex session log
+  updates the quota snapshot and HUD automatically. The monitor reads changed
+  logs and falls back to a periodic scan when watching is unavailable.
+- JavaScript syntax checks and all 40 Node tests passed. The helper on the
+  installed App 2.36.0 was backed up and updated while the App was closed.
+  The installed helper matches source, and the Google EXE and ASAR hashes
+  matched their pre-update values. The new cadence was exercised in fixtures.
+
+
+## 0.6.2 sidebar quota HUD — 2026-12-02
+
+- Edge fixtures covered the sidebar-width layout, dark and light themes,
+  window ordering, the empty state, zero quota, stale labels and manual refresh.
+  The Electron fixture passed native splash, quota and Settings checks.
+- JavaScript syntax checks and all 39 Node tests passed.
+- The updated HUD was installed into the existing App 2.36.0 Custom helper
+  while the App was closed. The previous helper was backed up under work.
+  The installed runtime matches source, and the Google EXE and ASAR hashes
+  matched their pre-update values.
+
+
+## 0.6.1 compatibility with Antigravity App 2.36.0 — 2026-12-02
+
+- Verified the exact Windows App 2.36.0 ASAR checksum, original loading-overlay
+  checksum and the existing Electron ASAR-integrity fuse state. The patch
+  preserved non-splash ASAR payload bytes and refused unknown checksums.
+- On a copy of the installed Google App, the native splash rejected an incorrect
+  password and accepted the fixture password. **Cài đặt Custom** opened Settings
+  directly in the App window, saved a theme accent and telemetry opt-in to the
+  dedicated Custom test profile, and returned to the App. This route also worked
+  while the Google onboarding screen was open.
+- The test restored the App copy to its original ASAR SHA-256. The installed
+  executable and ASAR were used as read-only inputs. There was no test
+  interaction with Google onboarding or chats.
+- JavaScript syntax, all 39 Node tests and the Edge startup regression passed.
+  The Edge regression also checks the new Settings action after authentication.
+- The packaged Tauri launcher detected App 2.36.0 on this machine. Its isolated
+  launcher smoke test passed, and the extracted portable package verified native
+  install, same-version update, uninstall and exact ASAR restoration against a
+  copy of this App version.
+
+
+## 0.6.0 telemetry and Tauri settings — 2026-12-02
+
+- JavaScript syntax check passed for 51 files. All 39 Node tests and 12 Rust
+  release tests passed (11 core and interoperability tests, one launcher test).
+- Edge fixtures passed the existing splash/audio checks and the new telemetry
+  opt-in, model filter, compact Settings, preset/media, sidebar state, context
+  and hidden-window checks. The SQLite fixture checked real WAL data and
+  confirmed that the source DB, WAL and SHM files were byte-identical afterward.
+- An isolated Electron 45.4.1 fixture exercised the sandboxed splash, blocked
+  release before authentication, verified the loopback main-frame bridge,
+  persisted a structured quota value, showed a running session and blocked
+  native Settings usage after locking. This fixture used synthetic App data.
+- The Windows x64 portable ZIP passed hash verification, Unicode/space path
+  relocation, bundled runtime and preset round-trip checks, and telemetry
+  opt-in checks. The extracted Tauri executable also rejected quota, usage,
+  preset and media commands while locked and read an isolated SQLite fixture
+  after unlock and opt-in.
+- The installed Google Antigravity App reports version 2.36.0.0. The portable
+  installer refused its copy, and the original executable and ASAR hashes were
+  unchanged. Native 0.6.0 compatibility with real App 2.34.0 or 2.35.1 has
+  not been revalidated in this work.
+
+
 ## Password synchronization repair — 2026-11-25
 
 - JavaScript syntax checks passed for 35 files; all 19 Node tests passed.

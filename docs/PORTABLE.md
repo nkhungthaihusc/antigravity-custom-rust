@@ -5,7 +5,7 @@ Giải nén toàn bộ ZIP vào một thư mục có quyền ghi. Giữ thư m�
 
 ## Dùng lần đầu
 
-1. Máy đã cài Antigravity **App 2.35.1 hoặc 2.34.0** có checksum được hỗ trợ.
+1. Máy đã cài Antigravity **App 2.36.0, 2.35.1 hoặc 2.34.0** có checksum được hỗ trợ.
    Antigravity IDE không được hỗ trợ. Bản App khác sẽ bị từ chối để tránh patch sai.
 2. Đóng Antigravity App trước khi cài hoặc cập nhật native.
 3. Mở `Antigravity Custom.exe`, tạo mật khẩu mới (ít nhất 8 ký tự), hoặc nhập
@@ -13,8 +13,8 @@ Giải nén toàn bộ ZIP vào một thư mục có quyền ghi. Giữ thư m�
 4. Chọn theme, bật âm thanh nếu muốn, rồi bấm **Mở Antigravity**. Launcher tự
    kiểm tra và cài/cập nhật tích hợp. Có thể bấm **Cài tích hợp native** trong
    phần Bảo mật & Mật khẩu.
-5. Xác thực splash trong App rồi bấm **Bắt đầu**. Sau lần cài này có thể mở
-   Antigravity App trực tiếp.
+5. Xác thực splash trong App. Bấm **Cài đặt Custom** để mở cấu hình, hoặc
+   **Bắt đầu** để vào App. Sau lần cài này có thể mở Antigravity App trực tiếp.
 
 Không cần clone source, cài Rust, Cargo, Node.js hay npm. Node runtime đã đi kèm.
 Launcher cần Microsoft Edge WebView2 Runtime; nếu máy chưa có, cài từ Microsoft:
@@ -23,6 +23,13 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 Launcher và native dùng chung dữ liệu Custom trên máy hiện tại, không lưu mật
 khẩu vào ZIP. Mỗi bên yêu cầu xác thực phiên riêng. Người dùng mới dùng tên
 hiển thị mặc định “Pilot”; nhạc mặc định tắt và có thể bật trong cài đặt.
+
+## Quota, sử dụng và preset
+
+Mở tab **Sử dụng** và bật theo dõi để xem quota, token, cache và lỗi. Khi dùng
+App, tab này nằm trong **Settings → Custom**. Tắt theo dõi trong cùng tab để
+ẩn HUD và dừng đọc telemetry. Các thao tác **Nhập preset** và **Xuất preset**
+nằm trên trang **Chủ đề & Màu sắc**. Khi xuất hãy chọn tên file JSON mới.
 
 ## Cập nhật và khôi phục
 

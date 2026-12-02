@@ -1,5 +1,6 @@
 import { animateScene, drawScene } from './scene.mjs';
 import { createAnnouncer } from './voice.mjs';
+import { usagePanel } from './usage.mjs';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -17,17 +18,21 @@ const tauriApi = window.__TAURI__?.core ? {
   nativeInstall: () => window.__TAURI__.core.invoke('native_install'),
   nativeUninstall: () => window.__TAURI__.core.invoke('native_uninstall'),
   detect: () => window.__TAURI__.core.invoke('bootstrap'),
-  importMedia: async (type) => null,
+  importMedia: kind => window.__TAURI__.core.invoke('import_media', { kind }),
   readPreviewAudio: () => window.__TAURI__.core.invoke('preview_audio'),
-  importCues: async () => null,
-  exportPreset: async () => false,
-  importPreset: async () => null,
+  importCues: () => window.__TAURI__.core.invoke('import_cues'),
+  exportPreset: () => window.__TAURI__.core.invoke('export_preset'),
+  importPreset: () => window.__TAURI__.core.invoke('import_preset'),
+  getQuota: refresh => window.__TAURI__.core.invoke('get_quota', { refresh }),
+  usage: range => window.__TAURI__.core.invoke('usage', { range }),
+  previewVisual: id => window.__TAURI__.core.invoke('preview_visual', { id }),
   removeIntegration: async () => window.__TAURI__.core.invoke('bootstrap'),
   onState: () => {},
   onIntegrationStatus: () => {}
 } : null;
 
 const api = window.custom || tauriApi;
+const usage = usagePanel($('#panel-usage'), api);
 let state, config, initialized = false, configured = false, filter = 'all', busy = false, saveTimer, revision = 0, savedRevision = 0, saving = Promise.resolve(), skipResolve;
 const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -51,8 +56,9 @@ function toast(message) {
 }
 
 function fail(error) {
-  toast(error.message || String(error));
-  if (error.message?.includes('Phiên đã khóa')) void lock();
+  const message = error?.message || String(error);
+  toast(message);
+  if (message.includes('Phiên đã khóa') && !$('#workspace').hidden) void lock();
 }
 
 function action(fn) {
@@ -83,6 +89,7 @@ function markChanged() {
 
 async function flushSave() {
   clearTimeout(saveTimer);
+  if (savedRevision === revision) return;
   const captured = structuredClone(config), myRevision = revision;
   saving = saving.catch(() => {}).then(() => api.save(captured));
   const next = await saving;
@@ -113,7 +120,7 @@ function showPanel(name) {
     wallpaper: 'Nền trong App',
     splash: 'Splash & âm thanh',
     launcher: 'Ứng dụng & bảo mật',
-    sharing: 'Chia sẻ preset'
+    usage: 'Sử dụng'
   };
   $$('.panel').forEach(panel => panel.hidden = panel.id !== `panel-${name}`);
   $$('.nav-item').forEach(button => {
@@ -126,6 +133,7 @@ function showPanel(name) {
   if (cnt) cnt.scrollTop = 0;
   if (name === 'themes') renderGallery();
   if (name === 'wallpaper') renderControls();
+  if (name === 'usage') void usage.load();
 }
 
 // -------------------------------------------------------------
@@ -177,7 +185,24 @@ function getVariantShortTitle(p) {
   return clean;
 }
 
+let nativePresetKey = '';
+
+function renderNativePresetPicker() {
+  const picker = $('#native-preset-picker');
+  const choices = config.presets.map(({ id, name }) => [id, cleanText(name)]);
+  const key = JSON.stringify(choices);
+  if (key !== nativePresetKey) {
+    nativePresetKey = key;
+    picker.replaceChildren(...choices.map(([id, name]) => new Option(name, id)));
+  }
+  picker.value = config.selectedPreset;
+}
+
 function renderGallery() {
+  if (nativeHost()) {
+    renderNativePresetPicker();
+    return;
+  }
   const searchInput = $('#theme-search');
   const search = (searchInput?.value || '').toLocaleLowerCase('vi');
   const grid = $('#theme-grid');
@@ -259,7 +284,11 @@ function renderGallery() {
     if (containsActive) {
       const activeTag = document.createElement('span');
       activeTag.className = 'family-active-pill';
-      activeTag.innerHTML = `<span class="active-dot"></span>Đang dùng: <b>${getVariantShortTitle(curPreset)}</b>`;
+      const dot = document.createElement('span');
+      dot.className = 'active-dot';
+      const activeTitle = document.createElement('b');
+      activeTitle.textContent = getVariantShortTitle(curPreset);
+      activeTag.append(dot, 'Đang dùng: ', activeTitle);
       famRight.append(activeTag);
     }
 
@@ -294,6 +323,7 @@ function renderGallery() {
       const isSelected = p.id === curPreset.id;
       const subCard = document.createElement('button');
       subCard.type = 'button';
+      subCard.dataset.preset = p.id;
       subCard.className = `sub-preset-card${isSelected ? ' selected' : ''}`;
       subCard.style.setProperty('--sub-accent', p.accent);
       subCard.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
@@ -345,13 +375,99 @@ function renderGallery() {
 // -------------------------------------------------------------
 // CONTROLS & WALLPAPER PANEL MANAGEMENT
 // -------------------------------------------------------------
+const visualPreviews = new Map();
+const visualTypes = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm' };
+function clearVisualPreviews() {
+  for (const [element, preview] of visualPreviews) {
+    if (preview.url) URL.revokeObjectURL(preview.url);
+    element.removeAttribute('src');
+    if (element.tagName === 'VIDEO') { element.pause(); element.load(); }
+  }
+  visualPreviews.clear();
+}
+
+async function showVisual(element, id, fallback = '', autoplay = true) {
+  const key = id || fallback;
+  const previous = visualPreviews.get(element);
+  if (previous?.key === key && (previous.pending || element.getAttribute('src'))) return;
+  if (previous?.url) URL.revokeObjectURL(previous.url);
+  const preview = { key, pending: true };
+  visualPreviews.set(element, preview);
+  let src = fallback;
+  try {
+    if (id && api.previewVisual) {
+      const bytes = await api.previewVisual(id);
+      if (visualPreviews.get(element) !== preview) return;
+      preview.url = URL.createObjectURL(new Blob([bytes], { type: visualTypes[id.split('.').at(-1).toLowerCase()] }));
+      src = preview.url;
+    } else if (id) {
+      src = 'agc-asset://local/' + id;
+    }
+  } catch (error) {
+    if (visualPreviews.get(element) !== preview) return;
+    if (!fallback) fail(error);
+  } finally {
+    preview.pending = false;
+  }
+  if (visualPreviews.get(element) !== preview || !src) return;
+  element.src = src;
+  if (element.tagName === 'VIDEO' && autoplay) void element.play().catch(() => {});
+}
+
+function syncNativeAppearance(appearance) {
+  const surface = document.body;
+  surface.dataset.nativeTone = appearance?.mode === 'light' ? 'light' : 'dark';
+  for (const part of ['background', 'foreground', 'muted', 'border', 'accent']) {
+    const value = appearance?.[part];
+    if (typeof value === 'string' && CSS.supports('color', value)) surface.style.setProperty('--host-' + part, value);
+    else surface.style.removeProperty('--host-' + part);
+  }
+  if (appearance?.font) surface.style.setProperty('--host-font', appearance.font + ', system-ui, sans-serif');
+  else surface.style.removeProperty('--host-font');
+}
+
+function setupNativeSettings() {
+  document.body.classList.add('native-settings-mode');
+  document.body.classList.toggle('native-settings-embedded', state.hostMode === 'native-settings-tab');
+  syncNativeAppearance(state.settingsAppearance);
+  $$('.panel').forEach(panel => { panel.hidden = false; });
+  $('#native-preset-row').hidden = false;
+  $('#native-preset-picker').onchange = event => {
+    if (!config.presets.some(item => item.id === event.target.value)) return;
+    config.selectedPreset = event.target.value;
+    markChanged();
+    render();
+  };
+
+  $('#lock-button').lastChild.textContent = 'Khóa Custom';
+  const headingLabels = { themes: 'Chủ đề', wallpaper: 'Hình nền', splash: 'Khởi động & âm thanh', launcher: 'Bảo mật' };
+  for (const [panel, label] of Object.entries(headingLabels)) $('#panel-' + panel + ' .page-heading h1').textContent = label;
+  const presetActions = $('#panel-themes .preset-actions');
+  $('#reset-preset').classList.remove('full');
+  presetActions.append($('#reset-preset'), $('#delete-preset'));
+  $('#panel-themes .preview-details').append(presetActions);
+  $('#panel-splash .page-heading').append($('#preview-splash-secondary'));
+  $('#open-data').classList.remove('full');
+  $('.workspace-main #panel-launcher .settings-stack').append($('#open-data'), $('#lock-button'));
+  $('#native-install').closest('.settings-card').hidden = true;
+  const breadcrumb = $('.breadcrumb');
+  breadcrumb.textContent = 'Custom';
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) void usage.load();
+  }, { root: $('.content') });
+  observer.observe($('#panel-usage'));
+}
+
 function renderControls() {
+  if (nativeHost()) syncNativeAppearance(state.settingsAppearance);
+  usage.enable(config.integration?.telemetryEnabled === true);
   const p = preset();
   p.name = cleanText(p.name);
   p.description = cleanText(p.description);
 
   document.documentElement.style.setProperty('--accent', p.accent);
-  document.body.dataset.themeFamily = p.family;
+  if (nativeHost()) $('#splash-overlay').style.setProperty('--splash-accent', p.accent);
+  if (!nativeHost()) document.body.dataset.themeFamily = p.family;
 
   const saoSetup = $('.sao-setup');
   if (saoSetup) saoSetup.hidden = p.family !== 'sao';
@@ -456,12 +572,7 @@ function renderControls() {
   }
   const miniVideo = $('#wallpaper-mini-video');
   if (miniVideo) {
-    const targetVideoSrc = w.videoMediaId ? `agc-asset://local/${w.videoMediaId}` : new URL(p.family === 'sao' ? './sao.mp4' : './white-gundam.mp4', import.meta.url).href;
-    if (miniVideo.src !== targetVideoSrc) {
-      miniVideo.src = targetVideoSrc;
-      miniVideo.load();
-      miniVideo.play().catch(() => {});
-    }
+    if (!nativeHost() && !$('#panel-wallpaper').hidden) void showVisual(miniVideo, w.videoMediaId, new URL(p.family === 'sao' ? './sao.mp4' : './white-gundam.mp4', import.meta.url).href, currentMode === 'video');
   }
 
   // Image file text & preview
@@ -473,7 +584,7 @@ function renderControls() {
   const miniImg = $('#wallpaper-mini-image');
   if (miniImg) {
     const activeImgId = w.imageMediaId || (!/\.(mp4|webm)$/i.test(w.mediaId) ? w.mediaId : '');
-    miniImg.src = activeImgId ? `agc-asset://local/${activeImgId}` : new URL(p.family === 'sao' ? './sao-poster.jpg' : './white-gundam.png', import.meta.url).href;
+    if (!nativeHost() && !$('#panel-wallpaper').hidden) void showVisual(miniImg, activeImgId, new URL(p.family === 'sao' ? './sao-poster.jpg' : './white-gundam.png', import.meta.url).href);
   }
 
   // Target App status dot
@@ -506,10 +617,13 @@ function render() {
   renderGallery();
   renderControls();
   const vEl = $('#version');
-  if (vEl) vEl.textContent = state?.appVersion || '0.5.0';
+  if (vEl) vEl.textContent = state?.appVersion || '0.6.6';
 }
 
 function showGate() {
+  clearVisualPreviews();
+  usage.enable(false);
+  usage.reset();
   $('#gate').hidden = false;
   $('#workspace').hidden = true;
   $('#auth-eyebrow').textContent = configured ? 'Chào mừng trở lại' : 'Thiết lập lần đầu';
@@ -595,15 +709,9 @@ async function runSplash(preview = true) {
       image.hidden = true;
       video.hidden = true;
       if (config.splash.mediaId) {
-        const url = `agc-asset://local/${config.splash.mediaId}`;
-        if (/\.(mp4|webm)$/i.test(config.splash.mediaId)) {
-          video.src = url;
-          video.hidden = false;
-          video.play().catch(() => toast('Không phát được video. Đang dùng đồ họa chủ đề.'));
-        } else {
-          image.src = url;
-          image.hidden = false;
-        }
+        const isVideo = /\.(mp4|webm)$/i.test(config.splash.mediaId);
+        await showVisual(isVideo ? video : image, config.splash.mediaId);
+        (isVideo ? video : image).hidden = false;
       } else if (preset().family === 'sao') {
         image.src = new URL('./sao-poster.jpg', import.meta.url).href;
         image.hidden = false;
@@ -717,8 +825,9 @@ function bind() {
       $('#confirm-password').value = '';
       $('#gate').hidden = true;
       $('#workspace').hidden = false;
+      if (!nativeHost() && !$('#panel-usage').hidden) void usage.load();
       render();
-      $('#launch-button')?.focus?.();
+      (nativeHost() ? $('#native-preset-picker') : $('#launch-button'))?.focus();
     } catch (e) {
       $('#auth-error').textContent = e?.message || String(e);
     } finally {
@@ -845,6 +954,29 @@ function bind() {
 
   $('#lock-button').onclick = action(lock);
 
+  $('#telemetry-enabled').onchange = action(async event => {
+    const enabled = event.target.checked;
+    set('integration.telemetryEnabled', enabled);
+    await flushSave();
+    usage.enable(config.integration?.telemetryEnabled === true);
+    if (enabled) void usage.load(true);
+  });
+  $('#import-preset').onclick = action(async () => {
+    await flushSave();
+    const updated = await api.importPreset();
+    if (!updated) return;
+    accept(updated);
+    toast('Đã nhập preset.');
+  });
+  $('#export-preset').onclick = action(async () => {
+    await flushSave();
+    if (await api.exportPreset()) toast('Đã xuất preset.');
+  });
+  $('#import-cues').onclick = action(async () => {
+    await flushSave();
+    accept(await api.importCues());
+  });
+
   // Import media handler
   $$('[data-import]').forEach(button => button.onclick = action(async () => {
     await flushSave();
@@ -918,17 +1050,7 @@ try {
   configured = state.security.configured;
   bind();
 
-  if (state.hostMode === 'native-settings-tab') {
-    document.body.classList.add('embedded-mode');
-    const nav = $('.sidebar nav');
-    nav.classList.add('embedded-tabs');
-    $('.workspace-main').insertBefore(nav, $('.content'));
-    nav.append($('#save-state'));
-    const nCard = $('#native-install')?.closest('.settings-card');
-    if (nCard) nCard.hidden = true;
-    const lk = $('#lock-button');
-    if (lk?.lastChild) lk.lastChild.textContent = 'Khóa cài đặt';
-  }
+  if (nativeHost()) setupNativeSettings();
 
   render();
   if (nativeHost() && state.security.unlocked) {
@@ -938,10 +1060,11 @@ try {
   } else {
     showGate();
   }
+  document.body.classList.remove('native-settings-pending');
   initialized = true;
 
   animateScene($('#gate-canvas'), preset, () => false);
-  animateScene($('#preview-canvas'), preset, motion);
+  if (!nativeHost()) animateScene($('#preview-canvas'), preset, motion);
   animateScene($('#splash-canvas'), preset, motion);
 
   if (state.recovered) toast('Cấu hình lỗi đã được giữ thành file .invalid; đang dùng cấu hình mặc định.');

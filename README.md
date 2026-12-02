@@ -4,15 +4,18 @@ Launcher **Rust + Tauri v2** và bộ tùy biến dành cho **Antigravity App tr
 Một launcher quản lý cả theme **Gundam** và **Sword Art Online I/II**, splash,
 âm thanh khởi động, xác thực cục bộ và bảng Custom trong Settings của App.
 
-Phiên bản hiện tại: **0.5.0**. Dự án cộng đồng độc lập, không liên kết với Google.
+Phiên bản hiện tại: **0.6.6**. Dự án cộng đồng độc lập, không liên kết với Google.
 
 ## Tính năng
 
 - Thư viện theme chung: Gundam/Focus và năm biến thể SAO — Aincrad, ALfheim,
   Phantom Bullet, Calibur, Mother’s Rosario. Giữ các preset đã tùy chỉnh từ profile cũ.
-- Splash, nền video/ảnh, font và âm thanh được lưu cục bộ.
+- Splash, nền video/ảnh, font và âm thanh được lưu cục bộ. Nhạc nền splash nhỏ dần khi bấm **Bắt đầu** để vào App.
 - Mật khẩu dùng chung giữa launcher và phần tích hợp native; phiên mở khóa độc lập.
-- HUD quota và mục **Custom** trong Settings sau khi xác thực.
+- **Settings → Custom** dùng sidebar Settings của Antigravity, để lộ nền của App và đồng bộ màu, font cùng chế độ sáng/tối. Bộ chọn preset dùng danh sách bo góc với dấu chọn hiện tại.
+- Mục **Settings → Custom → Sử dụng** và tab **Sử dụng** trong launcher. Tại đó có quota theo nhóm, lượt sử dụng, token, cache hit và lỗi theo model.
+- Ô nhập Antigravity hiển thị Context, số lần nén, quota 5 giờ và hàng tuần của nhóm model đang chọn, cùng tốc độ của lượt gần nhất. Bật **Quota và theo dõi phiên** trong **Sử dụng** để xem các chỉ số và viền chuyển động khi phiên đang chạy.
+- Nhập ảnh, video, âm thanh và bộ cue bằng trình chọn file. Nhập/xuất preset ngay trong launcher hoặc Settings → Custom.
 - Cài/cập nhật native có kiểm tra phiên bản, checksum, sao lưu và khôi phục app.asar.
 - Chế độ giảm chuyển động và xem trước splash trong launcher.
 
@@ -40,7 +43,7 @@ cấu hình splash, âm lượng, nhạc hay cue của Gundam.
 ### Để dùng bản ZIP phát hành
 
 - Windows x64 và Microsoft Edge WebView2 Runtime.
-- Antigravity **App 2.35.1 hoặc 2.34.0** có checksum nằm trong danh sách hỗ trợ.
+- Antigravity **App 2.36.0, 2.35.1 hoặc 2.34.0** có checksum nằm trong danh sách hỗ trợ.
 - Giải nén toàn bộ ZIP; giữ thư mục `runtime` cạnh `Antigravity Custom.exe`.
 
 Gói ZIP đã kèm Node runtime, bộ cài native và toàn bộ tài nguyên theme.
@@ -67,7 +70,7 @@ không yêu cầu npm install để chạy các script kiểm tra.
    Có thể quản lý tích hợp trong **Bảo mật & Mật khẩu**.
 6. Hoàn tất splash trong App, sau đó vào **Settings → Custom** để chỉnh tiếp.
 
-Sau khi đã cài native, mở Antigravity App trực tiếp cũng dùng splash tùy biến.
+Sau khi đã cài native, mở Antigravity App trực tiếp cũng dùng splash tùy biến. Sau khi xác thực, chọn **Cài đặt Custom** ngay trên splash để đổi cấu hình, hoặc vào **Settings → Custom** trong App.
 Launcher và App dùng chung mật khẩu, nhưng mỗi bên cần tự xác thực phiên của mình.
 Nếu cần cập nhật mà App đang chạy, bộ cài yêu cầu đóng App; không tự tắt tiến trình.
 
@@ -100,8 +103,8 @@ npm run package
 
 Các cache target được tạo lại ở lần build đầu sau khi dọn project.
 
-`npm run package` tạo `release/Antigravity-Custom-0.5.0-win-x64.zip` và file
-`.zip.sha256`. Bên trong có launcher, `runtime`, hướng dẫn và hash từng file.
+`npm run package` tạo `release/Antigravity-Custom-0.6.6-win-x64.zip` và file
+`.zip.sha256`. Mở launcher trong thư mục `release/Antigravity-Custom-0.6.6-win-x64/`; giữ `runtime` cạnh EXE. ZIP cũng có hướng dẫn và hash từng file.
 Bộ đóng gói dùng danh sách tài nguyên cho phép, không chép profile, mật khẩu,
 cache, file Google hay backup từ máy phát hành. Thư mục staging/cache nằm trong
 `work/`. Chỉ upload ZIP cùng `.sha256` lên GitHub Releases; EXE rời không đủ.
@@ -203,6 +206,8 @@ mật khẩu mới trong profile chung.
 
 ## Tình trạng tương thích
 
+Bản 0.6.1 bổ sung checksum cho App 2.36.0 trên Windows và nút **Cài đặt Custom** sau khi mở khóa splash. Các kết quả 2.34.0 và 2.35.1 trong bảng là kiểm chứng trên các bản trước.
+
 Nếu splash dừng ở **Ready to Focus** sau khi xác nhận mật khẩu, nó đang chờ
 giao diện App. Quota không phải điều kiện chuyển màn. Native nhận diện App đã
 dựng giao diện kể cả khi đang hiện lỗi mạng; mỗi lần kiểm tra có giới hạn thời gian.
@@ -212,6 +217,7 @@ xác thực và không sửa lỗi mạng/model của App.
 
 | Phạm vi | Đã kiểm tra |
 | --- | --- |
+| Bản sao Google App 2.36.0 thực | Xác thực splash, Cài đặt Custom, lưu cấu hình, trở về App và khôi phục ASAR gốc |
 | Google App 2.35.1 thực | Splash, xác thực, HUD, Settings → Custom; đóng Focus Graphite tại splash hiện ending rồi tự đóng khoảng 4 giây |
 | Google App 2.34.0 | Có trong whitelist; lịch sử các bài thử riêng được ghi trong VALIDATION.md |
 | Fixture Node/Rust/Edge | Config, credential dùng chung, IPC audio, theme, cue, ending và bảo mật; không suy ra tương thích App thực chỉ từ fixture |
@@ -219,6 +225,14 @@ xác thực và không sửa lỗi mạng/model của App.
 Các hành vi âm thanh đã được kiểm tra ở mức chọn nguồn/phát media trong fixture;
 chưa đo đầu ra loa hay Windows mixer. Xem chi tiết trong
 [VALIDATION.md](docs/VALIDATION.md) và [SAO-THEME.md](docs/SAO-THEME.md).
+
+## Dữ liệu sử dụng
+
+Theo dõi là tùy chọn và mặc định tắt. HUD Quota kiểm tra mỗi giây khi cửa sổ đang hiển thị và cập nhật số liệu khi nguồn có dữ liệu mới. Quota Antigravity được lấy từ Hub của bản App có tích hợp native sau khi xác thực. Nút **Làm mới** trong launcher đọc lại bản chụp Antigravity đã lưu và đọc quota từ các log Codex gần đây. Nút tương ứng trong App có thể lấy lại cả nguồn Antigravity. Khung còn thiếu hiện **—** và bản chụp từ 15 phút trước hoặc qua giờ reset được đánh dấu **cũ**.
+
+Bảng Sử dụng đọc metadata của tối đa 96 phiên gần nhất trong khoảng thời gian chọn. Quá giới hạn đọc, file thay đổi khi sao chép hoặc schema bị lỗi sẽ được báo thiếu dữ liệu. Token vào gồm token mới và cache read. Chi tiết phiên chỉ hiện khi nguồn telemetry ghi nhận số liệu. Bản chụp SQLite tạm nằm trong thư mục riêng của Custom và được dọn sau mỗi lượt đọc.
+
+Preset chia sẻ mang bảng màu, hiệu ứng và tùy chọn hiển thị. Tên tự đặt và tài nguyên âm thanh, hình ảnh cục bộ ở lại trên máy.
 
 ## Cấu trúc project
 
