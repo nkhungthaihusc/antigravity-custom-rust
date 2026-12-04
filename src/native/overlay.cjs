@@ -227,6 +227,13 @@ function create({getHubWebContents,getHubView}){
      telemetryEnabled: s.config.integration.telemetryEnabled && s.security.isUnlocked(),
      quota: s.config.integration.telemetryEnabled && s.security.isUnlocked() ? await readQuotaSnapshot(s.dataDirectory) : null
    };
+   if (w.mode === 'ascii') {
+     try {
+       const asciiSrc = await fs.readFile(path.join(__dirname, 'renderer', 'ascii-scenes.js'), 'utf8');
+       if (!isBoundHub()) return;
+       await hub.executeJavaScript(`if(!globalThis.__agcAsciiEngine){${asciiSrc}}`);
+     } catch {}
+   }
    const source=await fs.readFile(path.join(__dirname,'runtime.js'),'utf8');if(!isBoundHub())return;await hub.executeJavaScript(`(${source})(${JSON.stringify(data)})`);
   }
   const restoreRuntime=()=>{void updateRuntime().catch(()=>{});};

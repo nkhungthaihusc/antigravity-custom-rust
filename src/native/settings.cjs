@@ -21,11 +21,19 @@ function settingsAppearance(input){
  return result;
 }
 
+function isAllowedSettingsUrl(raw){
+ try{
+  const expected=pathToFileURL(path.join(__dirname,'renderer/index.html'));
+  const parsed=new URL(raw);
+  return parsed.protocol==='file:'&&parsed.pathname===expected.pathname&&parsed.hash==='';
+ }catch{return false;}
+}
+
 function register(){
  if(registered)return;registered=true;
  const methods=['bootstrap','setup','unlock','lock','save','change-password','detect','choose-executable','import-media','import-cues','export-preset','import-preset','get-quota','usage','launch','minimize','open-data','remove-integration','native-status','native-install','native-uninstall','preview-native','end-session','voice-activity'];
  for(const name of methods)ipcMain.handle(`agc-native:manager:${name}`,async(event,arg)=>{
-  try{const c=contexts.get(event.sender.id);if(!c||event.senderFrame!==event.sender.mainFrame||event.senderFrame.url!==pathToFileURL(path.join(__dirname,'renderer/index.html')).href)throw new Error('Nguồn yêu cầu không hợp lệ.');
+  try{const c=contexts.get(event.sender.id);if(!c||event.senderFrame!==event.sender.mainFrame||!isAllowedSettingsUrl(event.senderFrame.url))throw new Error('Nguồn yêu cầu không hợp lệ.');
    if(!['bootstrap','setup','unlock','lock','voice-activity'].includes(name))c.security.require();return{ok:true,value:await dispatch(c,name,arg)};
   }catch(e){return{ok:false,error:e.message};}
  });
@@ -128,7 +136,7 @@ function createSettings(context){
   const appearance=settingsAppearance(options.appearance);
   view.setBackgroundColor(embedded ? '#00000000' : palettes[appearance.mode].background);
   const wc=view.webContents,id=wc.id;contexts.set(id,{...context,close,embedded,settingsAppearance:appearance,webContentsId:id});wc.once('destroyed',()=>{contexts.delete(id);context.music.setDuck(id,false);});
-  wc.setWindowOpenHandler(()=>({action:'deny'}));const allowed=pathToFileURL(path.join(__dirname,'renderer/index.html')).href;wc.on('will-navigate',(event,url)=>{if(url!==allowed)event.preventDefault();});
+  wc.setWindowOpenHandler(()=>({action:'deny'}));wc.on('will-navigate',(event,url)=>{if(!isAllowedSettingsUrl(url))event.preventDefault();});
   context.win.contentView.addChildView(view);resize();await wc.loadFile(path.join(__dirname,'renderer/index.html'),{query:{native:'1',embedded:embedded?'1':'0',tone:appearance.mode}});wc.focus();
  },hide,updateBounds,focus:()=>{if(view&&!view.webContents.isDestroyed())view.webContents.focus();},dispose:()=>{context.win.off('resize',resize);if(view&&!view.webContents.isDestroyed())view.webContents.close();view=null;}};
 }

@@ -8,7 +8,7 @@ const BUILTINS = [
 const DEFAULT_CONFIG = {
   schemaVersion: 1, selectedPreset: 'sao', presets: BUILTINS,
   splash: { enabled: true, durationMs: 3200, displayName: 'Pilot', mediaId: '', volume: 25, audioId: '', soundEnabled: true, chime: true },
-  wallpaper: { enabled: true, mediaId: '', opacity: 20, blur: 0 },
+  wallpaper: { enabled: true, mode: 'image', mediaId: '', imageMediaId: '', videoMediaId: '', asciiTheme: 'aurora', asciiGlyphs: 'ascii', asciiScale: 'normal', opacity: 20, blur: 0 },
   launcher: { executable: '', minimizeAfterLaunch: true },
   integration: { enabled: false, telemetryEnabled: false }, accessibility: { reducedMotion: false },
   rg: { enabled: true, color: '#22d3ee', operatorName: 'Pilot', unitName: 'WHITE GUNDAM', modelName: 'RG-01', operatorClass: 'OPERATOR', systemName: 'NEURAL SYSTEM', readyText: 'SYSTEM READY' },

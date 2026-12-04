@@ -52,7 +52,7 @@ test('preset export excludes all machine/private values; imports whitelist data'
 });
 test('config validation bounds effects and blocks asset traversal', () => {
   const config=normalizeConfig({splash:{durationMs:-3,volume:1000,mediaId:'../../security.json'},wallpaper:{opacity:999,blur:-4},selectedPreset:'missing',presets:[{id:'../../../bad'}]});
-  assert.equal(config.splash.durationMs,1000);assert.equal(config.splash.volume,100);assert.equal(config.splash.mediaId,'');assert.equal(config.wallpaper.opacity,40);assert.equal(config.wallpaper.blur,0);assert.equal(config.selectedPreset,'sao');
+  assert.equal(config.splash.durationMs,1000);assert.equal(config.splash.volume,100);assert.equal(config.splash.mediaId,'');assert.equal(config.wallpaper.opacity,80);assert.equal(config.wallpaper.blur,0);assert.equal(config.selectedPreset,'sao');
 });
 test('config saves survive concurrent writes and malformed JSON is backed up', async t => {
   const directory=await temp(t), store=new ConfigStore(directory,normalizeConfig);

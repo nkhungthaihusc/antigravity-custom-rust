@@ -35,13 +35,16 @@ function normalizeConfig(raw = {}) {
       else if (!seen.has(p.id)) { presets.push(normalized); seen.add(p.id); }
     }
   }
-  const wallMode = ['video', 'image'].includes(w.mode) ? w.mode : (/\.(mp4|webm)$/i.test(w.mediaId) ? 'video' : 'image');
+  const wallMode = ['video', 'image', 'ascii'].includes(w.mode) ? w.mode : (/\.(mp4|webm)$/i.test(w.mediaId) ? 'video' : 'image');
   const wallMedia = mediaId(w.mediaId);
   const wallImg = mediaId(w.imageMediaId || (!/\.(mp4|webm)$/i.test(wallMedia) ? wallMedia : ''));
   const wallVid = mediaId(w.videoMediaId || (/\.(mp4|webm)$/i.test(wallMedia) ? wallMedia : ''));
+  const asciiTheme = id(w.asciiTheme) || 'aurora';
+  const asciiGlyphs = ['ascii', 'braille', 'blocks', 'katakana'].includes(w.asciiGlyphs) ? w.asciiGlyphs : 'ascii';
+  const asciiScale = ['fine', 'normal', 'chunky'].includes(w.asciiScale) ? w.asciiScale : 'normal';
   return { schemaVersion: 1, selectedPreset: presets.some(p => p.id === raw.selectedPreset) ? raw.selectedPreset : d.selectedPreset, presets,
     splash: { enabled: flag(s.enabled, d.splash.enabled), durationMs: bounded(s.durationMs, 1000, 10000, d.splash.durationMs), displayName: text(s.displayName, 40, d.splash.displayName), mediaId: mediaId(s.mediaId), audioId: mediaId(s.audioId), themeAudioIds:Object.fromEntries(['sao','gundam','focus'].map(family=>[family,mediaId(plain(s.themeAudioIds)?s.themeAudioIds[family]:'')])), volume: bounded(s.volume, 0, 100, d.splash.volume), soundEnabled: flag(s.soundEnabled, true), chime: flag(s.chime, true), musicScope:'startup' },
-    wallpaper: { enabled: flag(w.enabled, true), mode: wallMode, mediaId: wallMedia, imageMediaId: wallImg, videoMediaId: wallVid, opacity: bounded(w.opacity, 0, 40, 15), blur: bounded(w.blur, 0, 16, 0) },
+    wallpaper: { enabled: flag(w.enabled, true), mode: wallMode, mediaId: wallMedia, imageMediaId: wallImg, videoMediaId: wallVid, asciiTheme, asciiGlyphs, asciiScale, opacity: bounded(w.opacity, 0, 80, 15), blur: bounded(w.blur, 0, 16, 0) },
     launcher: { executable: text(l.executable, 1024), minimizeAfterLaunch: flag(l.minimizeAfterLaunch, true) },
     integration: { enabled: flag(raw.integration?.enabled, false), telemetryEnabled: flag(raw.integration?.telemetryEnabled, false) }, accessibility: { reducedMotion: flag(raw.accessibility?.reducedMotion, false) },
     rg: { audioMode:['events','parallel','track'].includes(rg.audioMode)?rg.audioMode:'track', cueAudioIds:Object.fromEntries(Object.keys(CUE_FILES).map(key=>[key,mediaId(plain(rg.cueAudioIds)?rg.cueAudioIds[key]:'')])), cinematicMode: rg.cinematicMode === "full" ? "full" : "quick", startupAudioId: mediaId(rg.startupAudioId), endAudioId: mediaId(rg.endAudioId), shutdownEnabled: flag(rg.shutdownEnabled, false), enabled: flag(rg.enabled, true), color: color(rg.color, d.rg.color), operatorName: text(rg.operatorName, 40), unitName: text(rg.unitName, 40, d.rg.unitName), modelName: text(rg.modelName, 40, d.rg.modelName), operatorClass: text(rg.operatorClass, 24, d.rg.operatorClass), systemName: text(rg.systemName, 40, d.rg.systemName), readyText: text(rg.readyText, 48, d.rg.readyText) },
@@ -66,7 +69,7 @@ function importPreset(config, bundle, newId) {
   c.presets.push(p); c.selectedPreset = p.id;
   const s = plain(bundle.splash) ? bundle.splash : {}, w = plain(bundle.wallpaper) ? bundle.wallpaper : {};
   const rg=plain(bundle.rg)?bundle.rg:{};
-  return normalizeConfig({ ...c, splash: { ...c.splash, enabled: s.enabled, durationMs: s.durationMs, volume: s.volume, soundEnabled: s.soundEnabled, chime: s.chime,musicScope:s.musicScope }, wallpaper: { ...c.wallpaper, enabled: w.enabled, mode: ['image','video'].includes(w.mode) ? w.mode : c.wallpaper.mode, opacity: w.opacity, blur: w.blur }, accessibility: bundle.accessibility,
+  return normalizeConfig({ ...c, splash: { ...c.splash, enabled: s.enabled, durationMs: s.durationMs, volume: s.volume, soundEnabled: s.soundEnabled, chime: s.chime,musicScope:s.musicScope }, wallpaper: { ...c.wallpaper, enabled: w.enabled, mode: ['image','video','ascii'].includes(w.mode) ? w.mode : c.wallpaper.mode, opacity: w.opacity, blur: w.blur }, accessibility: bundle.accessibility,
     rg:{...c.rg,enabled:typeof rg.enabled==='boolean'?rg.enabled:c.rg.enabled,color:color(rg.color,c.rg.color),systemName:text(rg.systemName,40,c.rg.systemName),readyText:text(rg.readyText,48,c.rg.readyText)},voice:plain(bundle.voice)?bundle.voice:c.voice });
 }
 module.exports = { normalizeConfig, normalizePreset, exportPreset, importPreset, mediaId };

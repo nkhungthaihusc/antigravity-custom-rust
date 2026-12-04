@@ -12,7 +12,7 @@ function installAntigravityCustom(data) {
   const originalChildren = new Map(), selectedButtons = new Map();
   const command = value => { if (typeof window.__agcCommand === 'function') window.__agcCommand(JSON.stringify(value)); };
 
-  // 1. Wallpaper Layer (Supports dynamic video wallpaper and static image wallpaper)
+  // 1. Wallpaper Layer (Supports ASCII Live, dynamic video wallpaper, and static image wallpaper)
   const wallpaper = document.createElement('div');
   wallpaper.id = 'antigravity-custom-wallpaper';
   wallpaper.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;mix-blend-mode:screen;transition:opacity 0.6s ease;overflow:hidden;';
@@ -31,19 +31,81 @@ function installAntigravityCustom(data) {
   wallpaperVideo.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:filter 0.3s ease;pointer-events:none;';
   wallpaperVideo.hidden = true;
 
-  wallpaper.append(wallpaperArt, wallpaperVideo);
+  const wallpaperAscii = document.createElement('canvas');
+  wallpaperAscii.id = 'antigravity-custom-wallpaper-ascii';
+  wallpaperAscii.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;transition:filter 0.3s ease;pointer-events:none;';
+  wallpaperAscii.hidden = true;
+
+  wallpaper.append(wallpaperArt, wallpaperVideo, wallpaperAscii);
   document.documentElement.append(wallpaper);
+
+  let asciiRaf = 0, asciiStart = 0, asciiLastDraw = 0;
+  function stopAsciiLoop() {
+    if (asciiRaf) { cancelAnimationFrame(asciiRaf); asciiRaf = 0; }
+  }
+  function drawAsciiFrame(now) {
+    const w = current.wallpaper || {};
+    const engine = globalThis.__agcAsciiEngine;
+    if (destroyed || !w.enabled || w.mode !== 'ascii' || !engine) { stopAsciiLoop(); return; }
+    const reduced = !!(current.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!reduced && now - asciiLastDraw < 33) {
+      asciiRaf = requestAnimationFrame(drawAsciiFrame);
+      return;
+    }
+    asciiLastDraw = now;
+    const vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pw = Math.max(1, Math.floor(vw * dpr)), ph = Math.max(1, Math.floor(vh * dpr));
+    if (wallpaperAscii.width !== pw || wallpaperAscii.height !== ph) {
+      wallpaperAscii.width = pw;
+      wallpaperAscii.height = ph;
+    }
+    const ctx = wallpaperAscii.getContext('2d');
+    if (ctx) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const themeObj = engine.themes.find(t => t.id === (w.asciiTheme || 'aurora')) || engine.themes[0];
+      if (!asciiStart) asciiStart = now;
+      const sec = reduced ? 0 : (now - asciiStart) / 1000;
+      engine.draw(ctx, vw, vh, themeObj, sec, 1, null, {
+        glyphs: w.asciiGlyphs || 'ascii',
+        scale: w.asciiScale || 'normal'
+      });
+    }
+    if (!reduced && !document.hidden) {
+      asciiRaf = requestAnimationFrame(drawAsciiFrame);
+    } else {
+      asciiRaf = 0;
+    }
+  }
+  function startAsciiLoop() {
+    stopAsciiLoop();
+    if (!document.hidden) asciiRaf = requestAnimationFrame(drawAsciiFrame);
+  }
 
   function updateWallpaper() {
     const w = current.wallpaper || {}, p = current.preset || {};
     wallpaper.hidden = !w.enabled;
     if (!w.enabled) {
       wallpaperVideo.pause();
+      stopAsciiLoop();
       return;
     }
     const opacity = typeof w.opacity === 'number' ? w.opacity : 20;
     wallpaper.style.opacity = String(opacity / 100);
     const blurPx = `blur(${w.blur || 0}px)`;
+
+    if (w.mode === 'ascii' && globalThis.__agcAsciiEngine) {
+      wallpaperVideo.hidden = true;
+      wallpaperVideo.pause();
+      wallpaperArt.hidden = true;
+      wallpaperAscii.hidden = false;
+      wallpaperAscii.style.filter = blurPx;
+      startAsciiLoop();
+      return;
+    }
+
+    stopAsciiLoop();
+    wallpaperAscii.hidden = true;
 
     // Always keep static poster ready underneath as fallback
     wallpaperArt.hidden = false;
@@ -888,8 +950,17 @@ function installAntigravityCustom(data) {
     general?.click();
   };
 
+  const onAsciiVisibility = () => {
+    const w = current.wallpaper || {};
+    if (document.hidden) stopAsciiLoop();
+    else if (w.enabled && w.mode === 'ascii' && globalThis.__agcAsciiEngine) startAsciiLoop();
+  };
+  document.addEventListener('visibilitychange', onAsciiVisibility);
+
   const cleanup = () => {
     destroyed = true;
+    stopAsciiLoop();
+    document.removeEventListener('visibilitychange', onAsciiVisibility);
     clearInterval(quotaTimer);
     clearInterval(sessionTimer);
     contextChip.remove();

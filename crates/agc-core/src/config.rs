@@ -51,12 +51,27 @@ pub struct WallpaperConfig {
     pub image_media_id: String,
     #[serde(rename = "videoMediaId", default)]
     pub video_media_id: String,
+    #[serde(rename = "asciiTheme", default = "default_ascii_theme")]
+    pub ascii_theme: String,
+    #[serde(rename = "asciiGlyphs", default = "default_ascii_glyphs")]
+    pub ascii_glyphs: String,
+    #[serde(rename = "asciiScale", default = "default_ascii_scale")]
+    pub ascii_scale: String,
     pub opacity: u32,
     pub blur: u32,
 }
 
 fn default_wallpaper_mode() -> String {
     "image".into()
+}
+fn default_ascii_theme() -> String {
+    "aurora".into()
+}
+fn default_ascii_glyphs() -> String {
+    "ascii".into()
+}
+fn default_ascii_scale() -> String {
+    "normal".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -219,6 +234,9 @@ pub fn default_config() -> AppConfig {
             mode: "image".into(),
             image_media_id: "".into(),
             video_media_id: "".into(),
+            ascii_theme: "aurora".into(),
+            ascii_glyphs: "ascii".into(),
+            ascii_scale: "normal".into(),
             opacity: 20,
             blur: 0,
         },

@@ -76,7 +76,6 @@ function showWelcome(){
  status(ready?'Giao diện Antigravity đã sẵn sàng':'App chưa báo sẵn sàng. Bạn có thể mở giao diện App hoặc kiểm tra lại.');rgStatus(ready?'SYSTEM ONLINE':'WAITING FOR APP');
  if(!ready)flow('waiting','ĐÃ XÁC THỰC · CHỜ GIAO DIỆN APP');
  $('#retry-ready').hidden=ready;
- $('#open-custom-settings').hidden=state.preview||state.closing;
  updateQuotaTelemetry();
  const enter=$('#enter-system');
  enter.firstChild.textContent=ready?'Bắt đầu ':'Vào giao diện App ';
@@ -97,13 +96,13 @@ function fadeAudioDown(durationMs){
  requestAnimationFrame(step);
  return targets.map((el,i)=>({el,vol:initial[i]}));
 }
-async function enterSystem(openSettings=false){
+async function enterSystem(){
  if(!welcomeShown||finishing)return;
  finishing=true;
- const button=$('#enter-system'),settingsButton=$('#open-custom-settings');
- button.disabled=true;settingsButton.disabled=true;
- flow('entering',openSettings?'ĐANG MỞ CÀI ĐẶT CUSTOM':'ĐANG VÀO ANTIGRAVITY');
- status(openSettings?'Đang mở Cài đặt Custom…':'Đang khởi chạy giao diện Antigravity…');
+ const button=$('#enter-system');
+ button.disabled=true;
+ flow('entering','ĐANG VÀO ANTIGRAVITY');
+ status('Đang khởi chạy giao diện Antigravity…');
  const overlay=$('#transition-overlay');if(overlay)overlay.hidden=false;
  document.body.classList.add('is-entering');
  const gundamEntry=['gundam','focus'].includes(document.body.dataset.themeFamily)&&!!state.cueAudioUrls?.enter;
@@ -123,10 +122,10 @@ async function enterSystem(openSettings=false){
  },transitionDuration));
  await Promise.all([visualTransition,gundamEntry?entryCue:Promise.resolve()]);
  try{
-  if((await api.finish({allowPending:!ready&&readinessExpired,openSettings})).finished){stopReadinessWait();audio?.pause();cuePlayer?.stop();stopCinematic();return;}
+  if((await api.finish({allowPending:!ready&&readinessExpired})).finished){stopReadinessWait();audio?.pause();cuePlayer?.stop();stopCinematic();return;}
   status('Đang chờ giao diện App…');
  }catch(e){status(e.message);}
- finishing=false;button.disabled=false;settingsButton.disabled=false;
+ finishing=false;button.disabled=false;
  savedVolumes.forEach(({el,vol})=>{try{el.volume=vol;}catch{}});
  document.body.classList.remove('is-entering');if(overlay)overlay.hidden=true;
  flow(ready?'ready':'waiting',ready?'HỆ THỐNG SẴN SÀNG':'ĐÃ XÁC THỰC · CHỜ GIAO DIỆN APP');
@@ -238,7 +237,6 @@ document.body.classList.toggle('rg-system',false);document.body.dataset.phase='c
  };
  $('#skip').onclick=()=>{cueGeneration++;cuePlayer?.stop();cinematicFinished=true;stopCinematic();audioStatus('Đã bỏ qua âm khởi động');clearTimeout(skipTimer);animationFinished=true;$('#skip').hidden=true;showWelcome();};
  $('#enter-system').onclick=()=>enterSystem();
- $('#open-custom-settings').onclick=()=>enterSystem(true);
  $('#retry-ready').onclick=async()=>{const button=$('#retry-ready');button.disabled=true;try{await refreshReadiness();if(!ready)status('Chưa nhận được tín hiệu sẵn sàng. Bạn vẫn có thể mở giao diện App.');}finally{button.disabled=false;}};
  if(state.preview)document.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();void api.dismissPreview().catch(error=>status(error.message));}

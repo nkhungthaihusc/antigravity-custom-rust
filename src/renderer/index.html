@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' agc-asset: data: blob:; media-src 'self' agc-asset: blob:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Antigravity Custom</title>
+  <style>
+    body.native-settings-pending { opacity: 0 !important; }
+  </style>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="rg.css">
   <link rel="stylesheet" href="sao.css">
@@ -234,18 +237,62 @@
                   <button type="button" class="mode-toggle-btn active" id="btn-mode-video" data-wallmode="video">
                     <svg class="icon"><use href="#i-video"/></svg>
                     <div>
-                      <strong>Video động (Live Wallpaper)</strong>
-                      <small>Hoạt cảnh lặp mượt mà MP4 / WebM</small>
+                      <strong>Video động</strong>
+                      <small>Hoạt cảnh lặp MP4 / WebM</small>
                     </div>
                   </button>
                   <button type="button" class="mode-toggle-btn" id="btn-mode-image" data-wallmode="image">
                     <svg class="icon"><use href="#i-image"/></svg>
                     <div>
-                      <strong>Ảnh tĩnh (Static Image)</strong>
+                      <strong>Ảnh tĩnh</strong>
                       <small>Đồ họa chủ đề hoặc ảnh riêng</small>
                     </div>
                   </button>
+                  <button type="button" class="mode-toggle-btn" id="btn-mode-ascii" data-wallmode="ascii">
+                    <svg class="icon"><use href="#i-sparkles"/></svg>
+                    <div>
+                      <strong>ASCII Động</strong>
+                      <small>50 cảnh nghệ thuật ký tự</small>
+                    </div>
+                  </button>
                 </div>
+              </div>
+
+              <!-- ASCII Live Mode Controls Card -->
+              <div class="settings-card" id="card-mode-ascii" hidden>
+                <h2>ASCII Live (50 chủ đề)</h2>
+                <p class="muted">Vẽ trực tiếp bằng ký tự trên nền không gian làm việc, không tốn băng thông và tự tạm dừng khi ẩn.</p>
+                <div class="wallpaper-preview-wrap">
+                  <canvas id="wallpaper-mini-ascii"></canvas>
+                </div>
+                <div class="ascii-controls-row">
+                  <div class="field">
+                    <label for="ascii-glyphs">Kiểu ký tự</label>
+                    <select id="ascii-glyphs">
+                      <option value="ascii">ASCII</option>
+                      <option value="braille">Braille</option>
+                      <option value="blocks">Blocks</option>
+                      <option value="katakana">Katakana</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="ascii-scale">Mật độ lưới</label>
+                    <select id="ascii-scale">
+                      <option value="fine">Mịn (Fine)</option>
+                      <option value="normal">Chuẩn (Normal)</option>
+                      <option value="chunky">Lớn (Chunky)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="ascii-toolbar">
+                  <input id="ascii-theme-search" type="search" placeholder="Tìm trong 50 cảnh ASCII…" aria-label="Tìm cảnh ASCII">
+                  <select id="ascii-theme-filter" aria-label="Lọc sáng tối">
+                    <option value="all">Tất cả (50)</option>
+                    <option value="dark">Tối (28)</option>
+                    <option value="light">Sáng (22)</option>
+                  </select>
+                </div>
+                <div class="ascii-theme-grid" id="ascii-theme-grid"></div>
               </div>
 
               <!-- Video Mode Controls Card -->
@@ -281,7 +328,7 @@
                 <h2>Tinh chỉnh hiển thị</h2>
                 <div class="field">
                   <label for="wallpaper-opacity">Độ hiện lớp nền <output id="opacity-value">20%</output></label>
-                  <input id="wallpaper-opacity" type="range" min="0" max="40" step="1">
+                  <input id="wallpaper-opacity" type="range" min="0" max="80" step="1">
                 </div>
                 <div class="field">
                   <label for="wallpaper-blur">Làm mờ nền (Blur) <output id="blur-value">0px</output></label>
@@ -603,6 +650,7 @@
   </section>
 
   <div id="toast" class="toast" role="status" hidden></div>
+  <script src="ascii-scenes.js"></script>
   <script type="module" src="app.mjs"></script>
 </body>
 </html>

@@ -458,6 +458,73 @@ function setupNativeSettings() {
   observer.observe($('#panel-usage'));
 }
 
+let miniAsciiRaf = 0, miniAsciiStart = 0;
+function syncMiniAsciiPreview(active) {
+  if (!active || !globalThis.__agcAsciiEngine || $('#panel-wallpaper')?.hidden) {
+    if (miniAsciiRaf) { cancelAnimationFrame(miniAsciiRaf); miniAsciiRaf = 0; }
+    return;
+  }
+  const canvas = $('#wallpaper-mini-ascii');
+  if (!canvas) return;
+  if (!miniAsciiRaf) {
+    const draw = now => {
+      const w = config?.wallpaper || {};
+      const engine = globalThis.__agcAsciiEngine;
+      if (w.mode !== 'ascii' || !engine || $('#panel-wallpaper')?.hidden) {
+        miniAsciiRaf = 0;
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const cw = Math.max(240, Math.round(rect.width || 480));
+      const ch = Math.max(120, Math.round(rect.height || 160));
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        if (!miniAsciiStart) miniAsciiStart = now;
+        const themeObj = engine.themes.find(t => t.id === (w.asciiTheme || 'aurora')) || engine.themes[0];
+        engine.draw(ctx, cw, ch, themeObj, (now - miniAsciiStart) / 1000, 1, null, {
+          glyphs: w.asciiGlyphs || 'ascii',
+          scale: w.asciiScale || 'normal'
+        });
+      }
+      miniAsciiRaf = requestAnimationFrame(draw);
+    };
+    miniAsciiRaf = requestAnimationFrame(draw);
+  }
+}
+
+function renderAsciiThemes() {
+  const grid = $('#ascii-theme-grid');
+  const engine = globalThis.__agcAsciiEngine;
+  if (!grid || !engine) return;
+  const search = ($('#ascii-theme-search')?.value || '').trim().toLowerCase();
+  const modeFilter = $('#ascii-theme-filter')?.value || 'all';
+  const activeId = config?.wallpaper?.asciiTheme || 'aurora';
+  grid.replaceChildren();
+  for (const t of engine.themes) {
+    if (modeFilter === 'dark' && t.light) continue;
+    if (modeFilter === 'light' && !t.light) continue;
+    if (search && !t.name.toLowerCase().includes(search) && !t.id.includes(search)) continue;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ascii-theme-pill${t.id === activeId ? ' active' : ''}`;
+    btn.title = `${t.name} (${t.light ? 'Sáng' : 'Tối'})`;
+    const dot = document.createElement('span');
+    dot.className = 'ascii-swatch';
+    dot.style.background = `linear-gradient(135deg, ${t.sky}, ${t.accent})`;
+    const label = document.createElement('span');
+    label.textContent = t.name;
+    btn.append(dot, label);
+    btn.onclick = () => {
+      config.wallpaper.asciiTheme = t.id;
+      config.wallpaper.mode = 'ascii';
+      markChanged();
+      renderControls();
+    };
+    grid.append(btn);
+  }
+}
+
 function renderControls() {
   if (nativeHost()) syncNativeAppearance(state.settingsAppearance);
   usage.enable(config.integration?.telemetryEnabled === true);
@@ -548,22 +615,31 @@ function renderControls() {
   }
 
   // -----------------------------------------------------------
-  // WALLPAPER PANEL: Live Wallpaper Mode vs Static Image Mode
+  // WALLPAPER PANEL: Live Video vs Static Image vs ASCII Live
   // -----------------------------------------------------------
   const w = config.wallpaper || {};
-  const currentMode = w.mode === 'video' ? 'video' : 'image';
+  const currentMode = w.mode === 'video' ? 'video' : w.mode === 'ascii' ? 'ascii' : 'image';
 
   // Update mode toggle buttons
   const btnVideo = $('#btn-mode-video');
   const btnImage = $('#btn-mode-image');
+  const btnAscii = $('#btn-mode-ascii');
   if (btnVideo) btnVideo.classList.toggle('active', currentMode === 'video');
   if (btnImage) btnImage.classList.toggle('active', currentMode === 'image');
+  if (btnAscii) btnAscii.classList.toggle('active', currentMode === 'ascii');
 
   // Toggle mode cards visibility
   const cardVideo = $('#card-mode-video');
   const cardImage = $('#card-mode-image');
+  const cardAscii = $('#card-mode-ascii');
   if (cardVideo) cardVideo.hidden = currentMode !== 'video';
   if (cardImage) cardImage.hidden = currentMode !== 'image';
+  if (cardAscii) cardAscii.hidden = currentMode !== 'ascii';
+
+  setValue('#ascii-glyphs', w.asciiGlyphs || 'ascii');
+  setValue('#ascii-scale', w.asciiScale || 'normal');
+  renderAsciiThemes();
+  syncMiniAsciiPreview(currentMode === 'ascii');
 
   // Video file text & preview
   const videoFileTxt = $('#wallpaper-video-file');
@@ -866,7 +942,7 @@ function bind() {
     if (el) el.addEventListener(type === 'boolean' ? 'change' : 'input', event => set(path, type === 'boolean' ? event.target.checked : type === 'number' ? Number(event.target.value) : event.target.value));
   }
 
-  // Wallpaper Mode Switchers (Video vs Image)
+  // Wallpaper Mode Switchers (Video vs Image vs ASCII)
   const setWallMode = mode => {
     config.wallpaper.mode = mode;
     markChanged();
@@ -874,6 +950,11 @@ function bind() {
   };
   $('#btn-mode-video')?.addEventListener('click', () => setWallMode('video'));
   $('#btn-mode-image')?.addEventListener('click', () => setWallMode('image'));
+  $('#btn-mode-ascii')?.addEventListener('click', () => setWallMode('ascii'));
+  $('#ascii-glyphs')?.addEventListener('change', event => set('wallpaper.asciiGlyphs', event.target.value));
+  $('#ascii-scale')?.addEventListener('change', event => set('wallpaper.asciiScale', event.target.value));
+  $('#ascii-theme-search')?.addEventListener('input', renderAsciiThemes);
+  $('#ascii-theme-filter')?.addEventListener('change', renderAsciiThemes);
 
   $('#clear-wallpaper-video')?.addEventListener('click', () => {
     config.wallpaper.videoMediaId = '';
@@ -1069,6 +1150,7 @@ try {
 
   if (state.recovered) toast('Cấu hình lỗi đã được giữ thành file .invalid; đang dùng cấu hình mặc định.');
 } catch (error) {
+  document.body.classList.remove('native-settings-pending');
   const msg = typeof error === 'string' ? error : (error?.message || String(error || 'Lỗi khởi động'));
   $('#auth-error').textContent = msg;
   $('#auth-submit').disabled = true;
